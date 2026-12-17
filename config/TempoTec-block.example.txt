@@ -1,0 +1,9 @@
+# Example only: the installer detects the current endpoint GUID automatically.
+# Append this block; do not replace the rest of config.txt.
+
+# BEGIN TEMPOTEC VOLUME BRIDGE
+Device: {d5a7d0e2-095e-4eb7-8bbc-de5a0dffa8be}
+Stage: post-mix
+Channel: all
+Include: tempotec-volume.txt
+# END TEMPOTEC VOLUME BRIDGE

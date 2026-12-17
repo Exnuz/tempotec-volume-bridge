@@ -1,0 +1,2 @@
+# Managed by TempoTecVolumeBridge
+Preamp: -30 dB
