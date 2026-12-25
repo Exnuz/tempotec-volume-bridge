@@ -1,8 +1,8 @@
-# Example only: the installer detects the current endpoint GUID automatically.
-# Append this block; do not replace the rest of config.txt.
+# Example only. The wizard fills in the selected DAC's GUID.
+# Never replace the entire APO configuration with this file.
 
 # BEGIN TEMPOTEC VOLUME BRIDGE
-Device: {d5a7d0e2-095e-4eb7-8bbc-de5a0dffa8be}
+Device: {12345678-1234-4234-8234-123456789abc}
 Stage: post-mix
 Channel: all
 Include: tempotec-volume.txt

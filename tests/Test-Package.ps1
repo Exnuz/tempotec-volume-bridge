@@ -1,67 +1,40 @@
-$ErrorActionPreference = 'Stop'
-$package = Split-Path $PSScriptRoot -Parent
-$utf8 = [Text.UTF8Encoding]::new($false)
-$run = Join-Path $PSScriptRoot ('run-' + (Get-Date -Format 'yyyyMMdd-HHmmss'))
+param([string]$Archive, [switch]$Preview)
+$ErrorActionPreference='Stop'
+$root=Split-Path $PSScriptRoot
+$run=Join-Path $PSScriptRoot ("run-"+[Guid]::NewGuid().ToString("N").Substring(0,8))
 New-Item -ItemType Directory -Path $run | Out-Null
-function Assert($ok, $message) { if (-not $ok) { throw $message } }
-function Fixture($name, $text) {
-    $root = Join-Path $run $name
-    New-Item -ItemType Directory -Path (Join-Path $root 'apo') -Force | Out-Null
-    [IO.File]::WriteAllText((Join-Path $root 'apo\config.txt'), $text, $utf8)
-    return $root
+if ($Archive) {
+    $zip=(Resolve-Path -LiteralPath $Archive).Path
+    $digest=(Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash
+    if ((Get-Content -LiteralPath "$zip.sha256" -Raw).Trim() -ne "$digest  $(Split-Path $zip -Leaf)") { throw 'SHA-256 mismatch' }
+    Expand-Archive -LiteralPath $zip -DestinationPath $run
+    $exe=Join-Path $run 'TempoTecVolumeBridge.exe'
+    if ((Get-FileHash $exe).Hash -ne (Get-FileHash "$root\payload\TempoTecVolumeBridge.exe").Hash) { throw 'Unexpected binary' }
+    $expected='TempoTecVolumeBridge.exe','README.ru.txt','README.en.txt','LICENSE.txt','Manage.ps1',
+        '01_Install.bat','02_Enable.bat','03_Disable.bat','04_Uninstall.bat','05_Status.bat','06_Open_APO_Config.bat'
+    if (Compare-Object $expected (Get-ChildItem -LiteralPath $run -Force).Name) { throw 'Unexpected ZIP contents' }
+} else {
+    & "$root\build.ps1" -Tests
+    $exe=Join-Path $run 'Bridge.Tests.exe'
+    Copy-Item -LiteralPath "$root\payload\Bridge.Tests.exe" -Destination $exe
 }
-function Invoke-Action($root, $action, $expected=0) {
-    $output = & powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File (Join-Path $package 'Manage.ps1') -Action $action -SandboxRoot $root 2>&1
-    if ($LASTEXITCODE -ne $expected) { throw "$action returned $LASTEXITCODE, expected $expected`n$output" }
+$mode=if ($Preview) {'--preview'} else {'--self-test'}
+$p=Start-Process -FilePath $exe -ArgumentList $mode -WorkingDirectory $run -WindowStyle Hidden -PassThru
+if (!$p.WaitForExit(45000)) { $p.Kill(); throw "Timeout in $mode" }
+if ($p.ExitCode -ne 0) {
+    if (Test-Path "$run\self-test-error.txt") { Get-Content "$run\self-test-error.txt" }
+    throw "Simulation failed with code $($p.ExitCode)"
 }
-$original = "# Existing unrelated device`r`nDevice: Other device`r`nPreamp: -3 dB`r`n"
-$root = Fixture 'lifecycle' $original
-Invoke-Action $root Install
-$cfg = Join-Path $root 'apo\config.txt'
-$gain = Join-Path $root 'apo\tempotec-volume.txt'
-$installed = Join-Path $root 'TempoTecVolumeBridge'
-Assert (Test-Path (Join-Path $installed 'running.test')) 'Install did not start'
-Assert (Test-Path (Join-Path $root 'startup.lnk')) 'Install did not enable startup'
-$initial = [IO.File]::ReadAllText($cfg)
-Assert ($initial.StartsWith($original)) 'Other device configuration changed'
-$heldGain = "# Managed by TempoTecVolumeBridge`r`nPreamp: -34.15 dB`r`n"
-[IO.File]::WriteAllText($gain, $heldGain, $utf8)
-Invoke-Action $root Install
-Assert ([IO.File]::ReadAllText($cfg) -eq $initial) 'Repeated install changed/duplicated block'
-Assert ([IO.File]::ReadAllText($gain) -eq $heldGain) 'Repeated install changed existing gain'
-Invoke-Action $root Disable
-Assert (-not (Test-Path (Join-Path $installed 'running.test'))) 'Disable left running'
-Assert (-not (Test-Path (Join-Path $root 'startup.lnk'))) 'Disable left startup'
-Assert ([IO.File]::ReadAllText($gain) -eq $heldGain) 'Disable changed attenuation'
-Invoke-Action $root Enable
-Assert (Test-Path (Join-Path $installed 'running.test')) 'Enable did not start'
-Invoke-Action $root Status
-$extra = "# User edit after installation`r`n"
-[IO.File]::WriteAllText($cfg, $initial + $extra, $utf8)
-[IO.File]::WriteAllText((Join-Path $installed 'user-notes.txt'), 'keep me', $utf8)
-Invoke-Action $root Remove
-Assert ([IO.File]::ReadAllText($cfg) -eq ($original + $extra)) 'Remove lost unrelated settings'
-Assert (-not (Test-Path $gain)) 'Remove left gain'
-Assert (-not (Test-Path (Join-Path $installed 'TempoTecVolumeBridge.exe'))) 'Remove left executable'
-Assert (Test-Path (Join-Path $installed 'user-notes.txt')) 'Remove deleted unknown file'
-Assert (-not (Test-Path (Join-Path $root 'startup.lnk'))) 'Remove left startup'
-Assert (@(Get-ChildItem (Join-Path $root 'backups') -Directory).Count -ge 4) 'Missing backups'
-Invoke-Action $root Remove
-Assert ([IO.File]::ReadAllText($cfg) -eq ($original + $extra)) 'Second remove changed configuration'
-$collision = Fixture 'collision' $original
-[IO.File]::WriteAllText((Join-Path $collision 'apo\tempotec-volume.txt'), '# User-owned config', $utf8)
-Invoke-Action $collision Install 1
-Assert ([IO.File]::ReadAllText((Join-Path $collision 'apo\config.txt')) -eq $original) 'Collision changed configuration'
-$malformedText = $original + '# BEGIN TEMPOTEC VOLUME BRIDGE'
-$malformed = Fixture 'malformed' $malformedText
-Invoke-Action $malformed Install 1
-Assert ([IO.File]::ReadAllText((Join-Path $malformed 'apo\config.txt')) -eq $malformedText) 'Malformed block changed'
-$runtime = Join-Path $run 'runtime'
-New-Item -ItemType Directory -Path $runtime | Out-Null
-Copy-Item (Join-Path $package 'payload\TempoTecVolumeBridge.exe') $runtime
-[IO.File]::WriteAllText((Join-Path $runtime 'settings.ini'), "Endpoint=test`r`nConfigDir=$runtime`r`n", $utf8)
-$p = Start-Process (Join-Path $runtime 'TempoTecVolumeBridge.exe') -ArgumentList '--self-test' -WindowStyle Hidden -Wait -PassThru
-Assert ($p.ExitCode -eq 0) 'Runtime self-test failed'
-Get-Content (Join-Path $runtime 'self-test.txt')
-Write-Host 'PASS: install, reinstall, gain preservation, disable, enable, status, uninstall, repeated uninstall, unrelated config/files, backups, collisions and malformed markers.'
-Write-Host "Fixtures: $run"
+$fixture=@(Get-ChildItem $run -Directory -Filter 'test-*')
+if ($fixture.Count -ne 1) {throw 'Expected one fixture'}
+$report=Get-Content (Join-Path $fixture[0].FullName 'result.txt') -Raw
+if (!$report.StartsWith('PASS ')) {throw 'Missing success marker'}
+Write-Host $report
+if ($Preview) {
+    foreach ($lang in '.','en-dark') {
+        foreach ($page in 'dashboard','devices','wizard','switch','diagnostics','settings') {
+            if (!(Test-Path (Join-Path $fixture[0].FullName "$lang\$page.png"))) { throw "Missing $lang/$page" }
+        }
+    }
+}
+Write-Host "Fixture $($fixture[0].FullName)"

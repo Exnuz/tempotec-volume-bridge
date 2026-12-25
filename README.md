@@ -1,21 +1,41 @@
 # TempoTec Volume Bridge
 
-Утилита для Windows и USB-ЦАПа **TempoTec Sonata BHD Pro**. Читает общий уровень громкости выбранного выхода Windows и переводит его в программное ослабление Equalizer APO. Не меняет прошивку ЦАПа и не отправляет ему USB-команды.
+[Русская инструкция](README.ru.md) · [Download for Windows x64](https://github.com/Exnuz/tempotec-volume-bridge/releases/latest) · [Changes](CHANGELOG.md)
 
-## Сборка и запуск
+Volume Bridge translates the Windows master slider for a **TempoTec Sonata BHD Pro** into software attenuation in Equalizer APO. It was built for a DAC that went from silence at 0% to full perceived loudness at 2%, while application volume still worked.
 
-1. Установите [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) отдельно и включите в его Device Selector выход TempoTec.
-2. В папке репозитория запустите в Windows PowerShell `.\build.ps1`. Скрипт использует компилятор .NET Framework и создаёт `payload\TempoTecVolumeBridge.exe`. Готовый EXE и драйверы в репозиторий не входят.
-3. Подключите один ЦАП, установите низкую громкость и запустите `01_Install.bat`. Для записи в папку APO могут потребоваться права администратора под той же учётной записью.
-4. `05_Status.bat` показывает состояние; `02_Enable.bat` и `03_Disable.bat` включают и останавливают связку, `04_Uninstall.bat` удаляет её.
+**Stop playback, remove headphones and lower hardware volume before setup or switching outputs.** APO can be bypassed by ASIO, WASAPI exclusive mode or disabled audio enhancements. File and registry checks cannot prove the signal is being attenuated. The 1.0.0 tests used simulated endpoints. Physical validation of this build is pending.
 
-При остановке последнее ослабление остаётся. При удалении утилита отключает звук на подключённом выходе перед тем, как убрать ослабление. Перед снятием заглушения снизьте громкость на ЦАПе. Монопольный вывод и ASIO могут обходить APO.
+![English dark theme with simulated device](docs/screenshots/dashboard-en.png)
 
-## Состав и проверки
+### Install
 
-- [Исходник C#](source/TempoTecVolumeBridge.cs) работает через штатный Windows Core Audio.
-- [Manage.ps1](Manage.ps1) управляет установкой, автозагрузкой и отдельным блоком в настройках APO.
-- [Примеры настроек](config/) не предназначены для замены всего рабочего `config.txt`.
-- После сборки `.\tests\Test-Package.ps1` проверяет пакет на имитации окружения, без подключения ЦАПа. [Подробная инструкция](README.txt) описывает параметры и резервные копии.
+1. Use Windows 11 x64 with .NET Framework 4.8 or later. Enable [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) for the intended Sonata in Device Selector. Peace is optional.
+2. Extract **TempoTecVolumeBridge-v1.0.0-win-x64.zip** from the release. Run **TempoTecVolumeBridge.exe** from a new folder. Your regular account needs write access to the APO configuration directory. Bridge does not change permissions.
+3. Pick the DAC by name and GUID. Check startup and ceiling preferences. Confirm **Mute and install**. The wizard copies the application into LocalAppData, saves a backup and adds one post-mix block for that output.
+4. Check the Windows level and the detected output before choosing **Resume sound**. Start low with headphones off. An indicated percentage is not a measure of acoustic level.
 
-PowerShell-скрипты из исходного комплекта проверены на синтаксические ошибки. Новый прогон на физическом ЦАПе не проводился.
+This is a setup ZIP. After installation use the tray icon. Running the same download again opens the installed copy. Launch an updated EXE from a separate folder for upgrades. The EXE is unsigned.
+
+### Everyday use
+
+- **Mute** latches until you confirm Resume. The optional Ctrl+Alt+M hotkey only mutes. The Windows mute switch behaves normally during active tracking.
+- **Reconnect** defaults to mute at launch and on USB return. Optional automatic resume requires the saved ID, unchanged capability flags, no prior mute, and no increase in slider or computed gain. A new assignment always starts muted.
+- **Select DAC** remembers several outputs and controls one at a time. There is no default-device fallback. The old output loses Bridge attenuation when you switch, even if it is unplugged.
+- **Settings** includes three curves, an optional ceiling and a five-step fade-in. The ceiling applies to the Bridge calculation only. It never moves the Windows slider.
+- **Exit** keeps the last attenuation. **Disable** also removes per-user startup. In both cases the APO file stops following the slider. Re-enable from the running window or use 02_Enable.bat.
+- **Diagnostics** checks files and attachment, copies a report without paths or IDs, and opens GitHub Releases on request. The application does not check the network in the background.
+
+### Implementation
+
+Core Audio notifications are consumed on a 100 ms UI timer with a polling fallback. The default gain is `max(-120, 40 × log10(min(scalar, ceiling)))` dB. The optional gentle and steep curves use factors 30 and 50. At 20% the default gives −27.96 dB. Zero and mute also zero the stereo channels. The bridge never writes the Windows volume scalar and never updates DAC firmware.
+
+| Operation | Entry point |
+| --- | --- |
+| Setup or update | EXE or 01_Install.bat |
+| Enable / disable | Tray or 02_Enable.bat / 03_Disable.bat |
+| Remove | Windows Installed apps, Diagnostics or 04_Uninstall.bat |
+| Status | Tray or 05_Status.bat |
+| Open APO directory | 06_Open_APO_Config.bat |
+
+Keep the selected DAC connected for removal. Check [recovery and limitations](docs/troubleshooting.md) before repairing any configuration. See [build and verification](CONTRIBUTING.md) and [ownership](LICENSE).

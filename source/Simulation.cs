@@ -1,0 +1,90 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading;
+
+// This entry point always creates a fresh local fixture before touching the model.
+// No command line parameter can select a target directory or a real device.
+internal static class Simulation
+{
+    static void Check(bool condition,string label)
+    {
+        if(!condition) throw new Exception(label);
+    }
+    static Dac Fixture(int n)
+    {
+        string guid=new Guid(n,0,0,new byte[8]).ToString("B");
+        return new Dac {Id="{0.0.0.00000000}."+guid,Guid=guid,Name="TempoTec Sonata BHD Pro · USB "+n};
+    }
+    public static void Run(bool preview)
+    {
+        if(!Program.Demo || Directory.Exists(Program.Root)) throw new InvalidOperationException();
+        Directory.CreateDirectory(Program.Root);
+        string root=Program.Root;
+        Controller.SelfTest();
+#if TESTS
+        SetupTests.Run();
+        Check(root==Program.Root,"setup test isolation");
+#endif
+        Directory.CreateDirectory(Apo.ConfigDir);
+        const string original="# fixture\r\nDevice: Realtek 5.1\r\nChannel: L R C SL SR\r\nPreamp: -3 dB\r\nInclude: peace.txt\r\n";
+        File.WriteAllText(Apo.MainPath,original);
+        var a=Fixture(1);
+        var b=Fixture(2);
+        Program.FakeDevices.Clear();
+        Program.FakeDevices.Add(a);
+        Program.FakeDevices.Add(b);
+        using(var model=new AppModel())
+        {
+            Check(!model.Installed,"initial state");
+            model.Install(a,new Settings {Language="ru",Fade=false},true);
+            Check(model.Installed && model.Startup && model.State=="muted" && Audio.FakeMuted,"muted install");
+            model.Resume();
+            Thread.Sleep(150);
+            model.Poll();
+            Check(model.State=="active" && Math.Abs(model.Gain+27.96)<0.02,"resume at 20%");
+            var prefs=model.Options.Clone();
+            prefs.LimitEnabled=true;
+            prefs.Limit=10;
+            model.Save(prefs,false);
+            Check(!model.Startup && Audio.FakeMuted,"pause before ceiling change");
+            model.Resume();
+            Thread.Sleep(150);
+            model.Poll();
+            Check(model.Gain<=-39.99,"ceiling");
+            model.Mute();
+            model.Disable();
+            Check(!model.Running && !Setup.Startup,"disable");
+            Program.FakeDevices.Remove(a);
+            try { model.Enable(); } catch(InvalidOperationException) {}
+            Check(!model.Running && !Setup.Startup && Settings.Load(Setup.InstallDir).Endpoint==a.Id,"no fallback");
+            Program.FakeDevices.Add(a);
+            model.Enable();
+            Check(model.Running && model.Startup,"enable");
+            model.Disable();
+            File.WriteAllText(Apo.GainPath,"# Managed by TempoTecVolumeBridge\r\nPreamp: 0.00 dB\r\n");
+            model.Install(b,model.Options.Clone(),true);
+            Check(Program.Muted.Contains(b.Id) && model.Options.Saved.Count==2 && model.State=="muted"
+                && File.ReadAllText(Apo.GainPath).Contains("Copy: L=0.0 R=0.0"),"rebind did not mute");
+            if(preview)
+            {
+                prefs=model.Options.Clone();
+                prefs.Limit=30;
+                model.Save(prefs,true);
+                model.Resume();
+                Thread.Sleep(150);
+                model.Poll();
+                using(var ui=new BridgeUI(model,false)) ui.Preview(root);
+            }
+            model.Disable();
+#if TESTS
+            Controller.ScenarioTest(model.Options);
+#endif
+            model.Uninstall();
+            Check(File.ReadAllText(Apo.MainPath)==original && !File.Exists(Apo.GainPath) && !Setup.Startup,"remove");
+        }
+        File.WriteAllText(Path.Combine(root,"result.txt"),"PASS "+Program.Version+
+            " | curves, setup, mute, resume, ceiling, disable, no fallback, enable, rebind, uninstall, APO preservation");
+    }
+}

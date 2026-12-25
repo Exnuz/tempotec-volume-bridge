@@ -1,2 +1,3 @@
 # Managed by TempoTecVolumeBridge
-Preamp: -30 dB
+Preamp: -120 dB
+Copy: L=0.0 R=0.0

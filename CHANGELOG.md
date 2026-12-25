@@ -1,0 +1,14 @@
+# Changelog
+
+## 1.0.0 · 2026-12-25
+
+First packaged Windows x64 release based on the existing C# bridge and v2 manager.
+
+- Moved setup operations into the EXE. The original BAT launchers now use the same code as the bilingual WinForms wizard.
+- Added explicit selection, saved endpoints, verified mute, conservative reconnect handling and recovery after a missing APO block.
+- Fixed gain reuse on rebind, automatic 0 dB on driver changes and unsafe removal when endpoint identifiers disagree.
+- Added Core Audio callbacks with polling fallback, optional ceiling, fade, three curves, Ctrl+Alt+M, dark mode and a manual link to releases.
+- Added startup preferences, per-user uninstall registration, event log, sanitized diagnostics, package verification and CI.
+- Kept the default 40 × log10 curve, gain retention on exit, APO hardware independence and existing v2 migration path.
+
+The automated suite uses fixtures. There was no physical validation of this build.
