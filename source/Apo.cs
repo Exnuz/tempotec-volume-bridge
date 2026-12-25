@@ -22,6 +22,8 @@ internal sealed class ApoDocument
     internal static readonly Encoding Strict = new UTF8Encoding(false, true);
     internal readonly string Text;
     internal readonly Guid Device;
+    internal bool PeaceIncluded { get; private set; }
+    internal bool PeaceMissing { get; private set; }
     readonly Match block;
 
     internal ApoDocument(string path)
@@ -47,7 +49,7 @@ internal sealed class ApoDocument
         return text;
     }
 
-    static void CheckIncludes(string path, string text, HashSet<string> scanned, int depth)
+    void CheckIncludes(string path, string text, HashSet<string> scanned, int depth)
     {
         if (depth > 16 || scanned.Count > 128) throw Invalid();
         foreach (Match m in Includes.Matches(text.TrimStart('\uFEFF'))) {
@@ -59,6 +61,10 @@ internal sealed class ApoDocument
             string target = Path.GetFullPath(Path.Combine(Path.GetDirectoryName(path), value));
             if (Program.Root != null && !target.StartsWith(Path.GetFullPath(Program.Root).TrimEnd('\\') + "\\",
                 StringComparison.OrdinalIgnoreCase)) throw Invalid();
+            if (String.Equals(Path.GetFileName(target), "peace.txt", StringComparison.OrdinalIgnoreCase)) {
+                PeaceIncluded = true;
+                if (!File.Exists(target)) PeaceMissing = true;
+            }
             if (scanned.Add(target) && File.Exists(target)) CheckIncludes(target, Read(target), scanned, depth + 1);
         }
     }
@@ -74,6 +80,11 @@ internal sealed class ApoDocument
         string nl = Text.Contains("\n") && !Text.Contains("\r\n") ? "\n" : "\r\n";
         return Text + nl + Begin + nl + "Device: " + guid.ToString("B") + nl +
             "Stage: post-mix" + nl + "Channel: all" + nl + "Include: " + Gain + nl + End + nl;
+    }
+
+    internal string Fragment(Guid guid)
+    {
+        return Block.Match(Bind(guid)).Value;
     }
 
     internal string Remove()
@@ -192,10 +203,14 @@ internal static class Apo
     internal static byte[] ReadGain(string path)
     {
         var old = Guard.Read(path);
+        ValidateGain(old);
+        return old;
+    }
+    internal static void ValidateGain(byte[] old)
+    {
         if (old != null && !Owned.IsMatch(ApoDocument.Strict.GetString(old)))
             throw new InvalidDataException(Program.T("Unknown tempotec-volume.txt. Preserving it.",
                 "Файл tempotec-volume.txt содержит сторонние настройки. Файл сохранён."));
-        return old;
     }
 
     public static void WriteGain(Settings s, string content)

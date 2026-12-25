@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="280" viewBox="0 0 640 280">
+<title>Device Selector · Playback devices · Выходы воспроизведения</title>
+<rect width="640" height="280" rx="14" fill="#162936"/>
+<g font-family="Segoe UI, sans-serif">
+<text x="26" y="36" font-weight="600" font-size="21" fill="#fff">Device Selector</text>
+<text x="26" y="65" font-size="16" fill="#bfd0da">Playback devices  /  Устройства воспроизведения</text>
+<rect x="19" y="84" width="602" height="59" rx="9" fill="#b9f4dc"/>
+<rect x="37" y="100" width="27" height="27" rx="5" fill="#006657"/>
+<path d="M43 113 l5 6 10-12" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+<text x="81" y="121" font-size="21" fill="#124238" font-weight="600">TempoTec Sonata BHD Pro</text>
+<text x="594" y="119" font-size="15" text-anchor="end" fill="#124238">USB DAC</text>
+<text x="37" y="177" fill="#d2dee6" font-size="18">Realtek 5.1</text>
+<text x="37" y="215" fill="#d2dee6" font-size="18">HDMI</text>
+<g fill="#bfd0da" font-size="15" text-anchor="end">
+<text x="594" y="177">Keep as is  /  Не менять</text>
+<text x="594" y="215">Keep as is  /  Не менять</text></g>
+<path d="M26 234H614" stroke="#37505b"/>
+<text x="26" y="262" font-size="15" fill="#78e4c4">Example only  /  Схема выбора, внешний вид может отличаться</text>
+</g></svg>

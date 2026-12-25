@@ -265,14 +265,19 @@ internal sealed class AppModel : IDisposable
     }
     public string Diagnostics()
     {
+        var review=Preflight.Check(Installed ? Selected(Options) : null);
         return String.Format(CultureInfo.InvariantCulture,
             "TempoTec Volume Bridge {0} · x64"+(Setup.Portable ? " · Portable" : "")+"\r\nWindows {1}\r\nInstalled: {2}   Startup: {3}\r\n"+
             "State: {4}   APO checks: {5}\r\nWindows: {6}%   Gain: {7:F2} dB\r\n"+
             "Curve: {8}   Limit: {9}   Fade: {10}\r\nMute on reconnect: {11}   Hotkey: {12}\r\n"+
-            "Saved DACs: {13}\r\nShared mode only. No signal test.",
+            "Saved DACs: {13}\r\nEqualizer APO: {14}   Attached: {15}\r\n"+
+            "Config valid: {16}   Write access: {17}\r\n{18}: {19}   Editor: {20}\r\n"+
+            "Peace detected: {21}   Include: {22}\r\nRepair needed: {23}\r\nShared mode only. No signal test.",
             Program.Version,Environment.OSVersion.Version,Installed,Startup,State,ApoOK,Percent,Gain,
             Options.Curve,Options.LimitEnabled ? Options.Limit+"%" : "off",Options.Fade,Options.MuteOnReconnect,
-            key!=null,Options.Saved.Count);
+            key!=null,Options.Saved.Count,review.Installed ? (String.IsNullOrEmpty(review.Version) ? "detected" : review.Version) : "not found",
+            review.Attached,review.Valid,review.Writable,review.SelectorName,review.SelectorAvailable,
+            review.EditorAvailable,review.Peace,review.PeaceIncluded,review.NeedsRepair);
     }
     public void OpenFolder() { if(!Program.Demo) Process.Start("explorer.exe","\""+(Installed ? Setup.InstallDir : Program.Home)+"\""); }
     public void Updates() { if(!Program.Demo) Process.Start("https://github.com/Exnuz/tempotec-volume-bridge/releases/latest"); }

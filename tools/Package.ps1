@@ -10,8 +10,10 @@ $dist=Join-Path $root 'dist'
 $stage=Join-Path $dist ("stage-"+[Guid]::NewGuid().ToString("N").Substring(0,8))
 New-Item -ItemType Directory -Path $stage -Force | Out-Null
 Copy-Item -LiteralPath $exe -Destination $stage
+$tools=New-Item -ItemType Directory -Path (Join-Path $stage 'Tools')
+Copy-Item -LiteralPath "$root\payload\START-HERE.html" -Destination $stage
 foreach ($item in 'Manage.ps1','01_Install.bat','02_Enable.bat','03_Disable.bat','04_Uninstall.bat','05_Status.bat','06_Open_APO_Config.bat') {
-    Copy-Item -LiteralPath (Join-Path $root $item) -Destination $stage
+    Copy-Item -LiteralPath (Join-Path $root $item) -Destination $tools.FullName
 }
 $utf8=[Text.UTF8Encoding]::new($true)
 foreach ($pair in @{'README.txt'='README.ru.txt';'docs\Quickstart.en.txt'='README.en.txt';'LICENSE'='LICENSE.txt'}.GetEnumerator()) {

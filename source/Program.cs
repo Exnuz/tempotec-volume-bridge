@@ -18,7 +18,7 @@ using System.Reflection;
 
 internal static class Program
 {
-    public const string Version = "1.1.0";
+    public const string Version = "1.2.0";
     public const string FileName = "TempoTecVolumeBridge.exe";
     public static readonly string Home=AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
     internal const string Prefix=@"Local\TempoTecVolumeBridge.";
@@ -34,6 +34,37 @@ internal static class Program
         russian=lang=="ru" || (lang=="auto" && CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="ru");
     }
     public static string T(string en,string ru) { return russian ? ru : en; }
+    public static void DownloadApo()
+    {
+        if(!Demo) Process.Start("https://sourceforge.net/projects/equalizerapo/");
+    }
+
+    // Installed copies keep the complete offline guide even after ZIP cleanup.
+    internal static byte[] GuideBytes()
+    {
+        using(var resource=Assembly.GetExecutingAssembly().GetManifestResourceStream("Guide.gz"))
+        using(var inflated=new System.IO.Compression.GZipStream(resource,System.IO.Compression.CompressionMode.Decompress))
+        using(var output=new MemoryStream())
+        {
+            inflated.CopyTo(output);
+            return output.ToArray();
+        }
+    }
+
+    public static void OpenGuide()
+    {
+        if(Demo) return;
+        var data=GuideBytes();
+        string path=Path.Combine(Home,"START-HERE.html");
+        if(!File.Exists(path) || !Guard.Equal(Guard.Read(path),data))
+        {
+            path=Path.Combine(Path.GetTempPath(),"TempoTec-"+Guid.NewGuid().ToString("N")+".html");
+            using(var output=new FileStream(path,FileMode.CreateNew,FileAccess.Write))
+                output.Write(data,0,data.Length);
+        }
+        try { Process.Start(new ProcessStartInfo(new Uri(path).AbsoluteUri+T("#en","#ru")){ UseShellExecute=true }); }
+        catch(System.ComponentModel.Win32Exception) { Process.Start(new ProcessStartInfo(path){ UseShellExecute=true }); }
+    }
     public static bool InstalledPath
     {
         get { return Demo || Setup.Portable || String.Equals(Home,Setup.InstallDir.TrimEnd('\\'),StringComparison.OrdinalIgnoreCase); }

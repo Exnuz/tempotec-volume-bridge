@@ -1,5 +1,7 @@
 # Recovery / Восстановление
 
+[Check Equalizer APO](installation/equalizer-apo.md) · [Проверка Equalizer APO](installation/equalizer-apo.ru.md) · [Peace](installation/peace.md) · [Peace по-русски](installation/peace.ru.md)
+
 **Stop playback and lower the physical volume first.** Do not remove the gain file or turn off effects while listening. The last confirmed configuration on another PC may point to different devices.
 
 | Symptom | Action |

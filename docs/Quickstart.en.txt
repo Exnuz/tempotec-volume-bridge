@@ -1,4 +1,8 @@
-TempoTec Volume Bridge 1.1.0 • Windows x64 • Sonata BHD Pro
+TempoTec Volume Bridge 1.2.0 • Windows x64 • Sonata BHD Pro
+
+Open START-HERE.html for the illustrated English and Russian guide.
+Equalizer APO is required. Download https://sourceforge.net/projects/equalizerapo/
+Peace is optional. The additional BAT launchers are in Tools.
 
 Stop playback, take off headphones and lower the physical volume first.
 A faulty DAC may play loudly at 2% in Windows. ASIO, WASAPI exclusive and
@@ -9,7 +13,9 @@ This build was tested with simulated devices only.
    in Device Selector. Complete any required restart. Peace is optional.
 2. Extract the ZIP to a new folder. Run TempoTecVolumeBridge.exe as the
    usual user with write access to the Equalizer APO configuration.
-3. Select the output by name and GUID. Check the ceiling and startup options.
+3. Check APO and write permissions. Select the output by name and GUID.
+   Preview the block. You do not need to import configuration examples.
+   Check the ceiling and startup options.
    Choose Portable (default) or Install for this user. Keep reconnect mute.
    Start with Windows is optional and off by default. Confirm the mode.
 4. Confirm the correct output, a low Windows slider setting and no warnings.

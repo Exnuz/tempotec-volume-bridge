@@ -23,13 +23,20 @@ internal static class Simulation
         Directory.CreateDirectory(Program.Root);
         string root=Program.Root;
         Controller.SelfTest();
+        var guide=Program.GuideBytes();
+        Check(Encoding.UTF8.GetString(guide).Contains("Device Selector"),"embedded guide");
+        var html=Path.Combine(Program.Home,"START-HERE.html");
+        if(File.Exists(html)) Check(Guard.Equal(guide,File.ReadAllBytes(html)),"packaged guide mismatch");
 #if TESTS
+        PreflightTests.Run();
+        Check(root==Program.Root,"preflight test isolation");
         SetupTests.Run();
         Check(root==Program.Root,"setup test isolation");
 #endif
         Directory.CreateDirectory(Apo.ConfigDir);
         const string original="# fixture\r\nDevice: Realtek 5.1\r\nChannel: L R C SL SR\r\nPreamp: -3 dB\r\nInclude: peace.txt\r\n";
         File.WriteAllText(Apo.MainPath,original);
+        File.WriteAllText(Path.Combine(Apo.ConfigDir,"peace.txt"),"# Synthetic Peace profile\r\n");
         var a=Fixture(1);
         var b=Fixture(2);
         Program.FakeDevices.Clear();
@@ -83,6 +90,9 @@ internal static class Simulation
             Check(!model.Installed,"initial state");
             model.Install(a,new Settings {Language="ru",Fade=false},true);
             Check(model.Installed && model.Startup && model.State=="muted" && Audio.FakeMuted,"muted install");
+            string report=model.Diagnostics();
+            Check(report.Contains("Peace detected: True") && report.Contains("Include: True") &&
+                !report.Contains(root) && !report.Contains(a.Guid),"anonymous diagnostics");
             model.Resume();
             Thread.Sleep(150);
             model.Poll();
@@ -128,6 +138,6 @@ internal static class Simulation
             Check(File.ReadAllText(Apo.MainPath)==original && !File.Exists(Apo.GainPath) && !Setup.Startup,"remove");
         }
         File.WriteAllText(Path.Combine(root,"result.txt"),"PASS "+Program.Version+
-            " | portable, opt-in startup, relaunch, detach, curves, setup, mute, resume, ceiling, disable, no fallback, enable, rebind, uninstall, APO preservation");
+            " | offline guide, diagnostics, portable, opt-in startup, relaunch, detach, curves, setup, mute, resume, ceiling, disable, no fallback, enable, rebind, uninstall, APO preservation");
     }
 }

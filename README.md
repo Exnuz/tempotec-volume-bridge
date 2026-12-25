@@ -2,20 +2,26 @@
 
 [Русская инструкция](README.ru.md) · [Download for Windows x64](https://github.com/Exnuz/tempotec-volume-bridge/releases/latest) · [Changes](CHANGELOG.md)
 
+> **Equalizer APO is required in both modes. Peace is optional.** [Get Equalizer APO](https://sourceforge.net/projects/equalizerapo/) and enable it for the Sonata in Device Selector. Bridge generates its own configuration. No manual import is needed.
+>
+> [Illustrated setup guide](docs/installation/README.md) · [Peace and existing filters](docs/installation/peace.md) · [Configuration examples](config/README.md)
+
 Volume Bridge translates the Windows master slider for a **TempoTec Sonata BHD Pro** into software attenuation in Equalizer APO. It was built for a DAC that went from silence at 0% to full perceived loudness at 2%, while application volume still worked.
 
-**Stop playback, remove headphones and lower hardware volume before setup or switching outputs.** APO can be bypassed by ASIO, WASAPI exclusive mode or disabled audio enhancements. File and registry checks cannot prove the signal is being attenuated. The 1.1.0 tests used simulated endpoints. Physical validation of this build is pending.
+**Stop playback, remove headphones and lower hardware volume before setup or switching outputs.** APO can be bypassed by ASIO, WASAPI exclusive mode or disabled audio enhancements. File and registry checks cannot prove the signal is being attenuated. The 1.2.0 tests used simulated endpoints. Physical validation of this build is pending.
 
 ![English dark theme with simulated device](docs/screenshots/dashboard-en.png)
 
 ### First run
 
 1. Use Windows 11 x64 with .NET Framework 4.8 or later. Enable [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) for the intended Sonata in Device Selector. Peace is optional.
-2. Extract **TempoTecVolumeBridge-v1.1.0-win-x64.zip** from the release. Run **TempoTecVolumeBridge.exe** from a new folder. Your regular account needs write access to the APO configuration directory. Bridge does not change permissions.
-3. Pick the DAC by name and GUID. Keep **Portable** or choose **Install for this user**. Check the ceiling and optional **Start with Windows**, then confirm. Both modes mute the selected DAC, back up the configuration and add a scoped APO post-mix block.
+2. Extract **TempoTecVolumeBridge-v1.2.0-win-x64.zip** from the release. Run **TempoTecVolumeBridge.exe** from a new folder. Your regular account needs write access to the APO configuration directory. Bridge does not change permissions.
+3. Check the detected APO installation and permissions. Pick the DAC by name and GUID. Keep **Portable** or choose **Install for this user**. Preview the device block, check the ceiling and optional **Start with Windows**, then confirm. Both modes mute the selected DAC, back up the configuration and add a scoped APO post-mix block.
 4. Check the Windows level and the detected output before choosing **Resume sound**. Start low with headphones off. An indicated percentage is not a measure of acoustic level.
 
-![First launch with Portable selected](docs/screenshots/portable-en.png)
+Open **START-HERE.html** in the ZIP after extraction or choose **Setup guide** in Bridge. Both versions work offline. The **Tools** folder contains the optional BAT launchers and PowerShell manager.
+
+![First launch with APO detected on a simulated system](docs/screenshots/preflight-en.png)
 
 **Portable (default)** runs from the extracted writable folder. Keep the original EXE name. Settings, logs and backups stay in `BridgeData` beside the program. No Installed apps registration. Startup is off by default and can be toggled in Settings. For updates, exit first and replace the package files in place. Keep BridgeData. Before moving or deleting the folder, connect the DAC and choose **Diagnostics → Detach Portable** to remove the APO binding and startup shortcut. The EXE and backups remain.
 
@@ -30,7 +36,7 @@ MIT License © 2026 Exnuz. Keep the copyright and permission notice in redistrib
 - **Select DAC** remembers several outputs and controls one at a time. There is no default-device fallback. The old output loses Bridge attenuation when you switch, even if it is unplugged.
 - **Settings** includes three curves, an optional ceiling and a five-step fade-in. The ceiling applies to the Bridge calculation only. It never moves the Windows slider.
 - **Exit** keeps the last attenuation. **Disable** also removes per-user startup. In both cases the APO file stops following the slider. Re-enable from the running window or use 02_Enable.bat.
-- **Diagnostics** checks files and attachment, copies a report without paths or IDs, and opens GitHub Releases on request. The application does not check the network in the background.
+- **Diagnostics** shows the expected device block and checks permissions, attachment and Peace includes. It offers shortcuts to Device Selector, Configuration Editor and backups. You can copy a report without paths or IDs. Downloads and updates open in your browser only on request.
 
 ### Implementation
 

@@ -10,10 +10,23 @@ if ($Archive) {
     Expand-Archive -LiteralPath $zip -DestinationPath $run
     $exe=Join-Path $run 'TempoTecVolumeBridge.exe'
     if ((Get-FileHash $exe).Hash -ne (Get-FileHash "$root\payload\TempoTecVolumeBridge.exe").Hash) { throw 'Unexpected binary' }
-    $expected='TempoTecVolumeBridge.exe','README.ru.txt','README.en.txt','LICENSE.txt','Manage.ps1',
+    $expected='TempoTecVolumeBridge.exe','START-HERE.html','README.ru.txt','README.en.txt','LICENSE.txt','Tools'
+    $commands='Manage.ps1',
         '01_Install.bat','02_Enable.bat','03_Disable.bat','04_Uninstall.bat','05_Status.bat','06_Open_APO_Config.bat'
     if (Compare-Object $expected (Get-ChildItem -LiteralPath $run -Force).Name) { throw 'Unexpected ZIP contents' }
+    if (Compare-Object $commands (Get-ChildItem -LiteralPath "$run\Tools" -Force).Name) {throw 'Unexpected Tools contents'}
+    foreach($command in $commands) {
+        if ((Get-FileHash "$run\Tools\$command").Hash -ne (Get-FileHash "$root\$command").Hash) {throw "Unexpected $command"}
+    }
+    $guide=[IO.File]::ReadAllText("$run\START-HERE.html")
+    if ($guide -match '(?i)<script|src="https?://|@@' -or
+        $guide -notmatch 'id="ru"' -or $guide -notmatch 'id="en"' -or
+        $guide -notmatch 'https://sourceforge.net/projects/equalizerapo/' -or
+        [regex]::Matches($guide,'data:image/').Count -lt 10) {throw 'Incomplete offline guide'}
     if (Compare-Object (Get-Content "$run\LICENSE.txt") (Get-Content "$root\LICENSE") -SyncWindow 0) { throw 'License mismatch' }
+    # Resolve the relocated launchers without starting any real setup action.
+    $probe = Join-Path $run 'Tools\Manage.ps1'
+    if ((& $probe -Action Locate) -ne $exe) { throw 'Incorrect launcher path' }
 } else {
     & "$root\build.ps1" -Tests
     $exe=Join-Path $run 'Bridge.Tests.exe'
@@ -33,7 +46,7 @@ if (!$report.StartsWith('PASS ')) {throw 'Missing success marker'}
 Write-Host $report
 if ($Preview) {
     foreach ($lang in '.','en-dark') {
-        foreach ($page in 'portable','install','confirm','dashboard','devices','wizard','switch','diagnostics','settings') {
+        foreach ($page in 'preflight','fragment','checks','block','missing-apo','portable','install','confirm','dashboard','devices','wizard','switch','diagnostics','settings') {
             if (!(Test-Path (Join-Path $fixture[0].FullName "$lang\$page.png"))) { throw "Missing $lang/$page" }
         }
     }

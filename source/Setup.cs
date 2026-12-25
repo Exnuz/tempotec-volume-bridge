@@ -30,6 +30,7 @@ internal static class Setup
 
     static string Launcher { get { return Portable ? PortableData : Program.Root ?? Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Name + "Launcher"); } }
+    internal static string BackupDir { get { return Path.Combine(Launcher, "backups"); } }
     static string Locator { get { return Path.Combine(Launcher, "location.txt"); } }
     static string Shortcut { get { return Program.Root == null ?
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), Product + ".lnk") :
@@ -121,7 +122,7 @@ internal static class Setup
         owner = mutex;
         try {
             dir = InstallDir;
-            backup = Path.Combine(Launcher, "backups", DateTime.Now.ToString("yyyyMMdd-HHmmss") + "-" +
+            backup = Path.Combine(BackupDir, DateTime.Now.ToString("yyyyMMdd-HHmmss") + "-" +
                 Guid.NewGuid().ToString("N").Substring(0, 8));
             Directory.CreateDirectory(backup);
         }
@@ -254,7 +255,7 @@ internal static class Setup
         } : null);
     }
 
-    static Settings Existing(ApoDocument document)
+    internal static Settings Existing(ApoDocument document)
     {
         if (Guard.Read(Options) == null) {
             if (document.Device != Guid.Empty || Guard.Read(Manifest) != null || (!Portable && Guard.Read(Exe) != null))

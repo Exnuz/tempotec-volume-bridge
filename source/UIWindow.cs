@@ -78,6 +78,7 @@ internal sealed partial class BridgeWindow : Form
             if (!IsDisposed) changed();
         }
         catch (Exception ex) {
+            if (Program.Demo) throw;
             if (IsDisposed) return;
             MessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
             UpdateStatus();
@@ -150,13 +151,31 @@ internal sealed partial class BridgeWindow : Form
         }, x, y, width, height);
     }
 
+    sealed class CommandButton : Button
+    {
+        public Color DisabledFill, DisabledInk, Border;
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            if (Enabled || SystemInformation.HighContrast) { base.OnPaint(e); return; }
+            // The default disabled text is almost black on a dark WinForms
+            // background. Keep blocked actions legible in either palette.
+            e.Graphics.Clear(DisabledFill);
+            ControlPaint.DrawBorder(e.Graphics, ClientRectangle, Border, ButtonBorderStyle.Dashed);
+            TextRenderer.DrawText(e.Graphics, "⊘  " + Text, Font, ClientRectangle, DisabledInk,
+                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter |
+                TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix);
+        }
+    }
+
     Button Command(Control parent, string text, int x, int y, int width, Action action,
                    bool primary = false, int height = 36)
     {
-        var b = new Button {
+        var b = new CommandButton {
             Text = text, UseMnemonic = false, FlatStyle = FlatStyle.Flat,
             BackColor = primary ? accent : paper, ForeColor = primary ? paper : ink,
-            Font = Face(14, true), Cursor = Cursors.Hand
+            Font = Face(14, true), Cursor = Cursors.Hand, Border = edge,
+            DisabledFill = BackColor, DisabledInk = dark ? C(0x899ca8) : C(0x677c88)
         };
         b.FlatAppearance.BorderSize = primary ? 0 : Math.Max(1, U(1));
         b.FlatAppearance.BorderColor = edge;
@@ -386,6 +405,24 @@ internal sealed partial class BridgeWindow : Form
         Directory.CreateDirectory(folder);
         if (!model.Installed) {
             Devices();
+            Snapshot(folder, "preflight");
+            if (!proceed.Enabled) throw new InvalidOperationException("Ready fixture was blocked.");
+            ChecksPage(new Preflight {
+                Message = T("Install Equalizer APO and run this check again.",
+                            "Установите Equalizer APO и повторите проверку.")
+            }, false);
+            if (proceed.Enabled || selectorButton.Enabled || editorButton.Enabled)
+                throw new InvalidOperationException("Missing APO did not block setup.");
+            Snapshot(folder, "missing-apo");
+            var fixtures = Program.FakeDevices;
+            try {
+                Program.FakeDevices = new List<Dac>();
+                DevicePage();
+                if (selected != null || proceed.Enabled) throw new InvalidOperationException("No-DAC setup was allowed.");
+            }
+            finally { Program.FakeDevices = fixtures; }
+            SetupChecks();
+            proceed.PerformClick();
             if (!portable || startup || modeSelector.SelectedIndex != 0 || deviceSelector.SelectedIndex != -1)
                 throw new InvalidOperationException("Unexpected first-run defaults");
             deviceSelector.SelectedIndex=0;
@@ -394,12 +431,17 @@ internal sealed partial class BridgeWindow : Form
             if(portable) throw new InvalidOperationException("Install mode not selected");
             Snapshot(folder,"install");
             modeSelector.SelectedIndex=0;
-            Review(); Snapshot(folder,"confirm");
+            proceed.PerformClick();
+            if (!proceed.Enabled || selected == null) throw new InvalidOperationException("APO preview unavailable.");
+            Snapshot(folder, "fragment");
+            proceed.PerformClick(); Snapshot(folder,"confirm");
             return;
         }
         Home(); Snapshot(folder, "dashboard");
         Preferences(); Snapshot(folder, "settings");
         Diagnostics(); Snapshot(folder, "diagnostics");
+        DiagnosticChecks(); Snapshot(folder, "checks");
+        DiagnosticBlock(); Snapshot(folder, "block");
         Devices(); Snapshot(folder, "devices");
         var picker = deviceSelector;
         int initial = picker.SelectedIndex;

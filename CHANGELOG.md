@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0 · 2026-12-25
+
+- Added a bilingual four-step wizard with Equalizer APO discovery, permissions, attachment checks and a preview of the device-specific configuration.
+- Added diagnostics for Peace files, nested includes and missing Bridge configuration. Open Device Selector, the legacy Configurator, Editor or existing backups from the checks page.
+- Added an illustrated offline guide in the ZIP and EXE. Moved optional BAT and PowerShell launchers to Tools in packaged builds.
+- Added simulated checks for missing APO, missing DAC, denied access, existing filters, preview accuracy and recovery. No physical audio test was performed.
+
 ## 1.1.0 · 2026-12-25
 
 - Added Portable as the first-run default with local BridgeData, optional Windows startup and a detach command that preserves the EXE and backups.

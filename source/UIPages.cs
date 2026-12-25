@@ -16,18 +16,21 @@ internal sealed partial class BridgeWindow
         pending = model.Options.Clone();
         portable = !model.Installed || Setup.Portable;
         startup = model.Startup;
-        DevicePage();
+        selected = null;
+        if (model.ActiveInstall && !model.UpdateAvailable) DevicePage();
+        else SetupChecks();
     }
 
-    void WizardHeader(string title, string step)
+    void WizardHeader(string title, string step, Action translatedPage)
     {
         BeginPage(-1);
         Caption(body, step, 22, 14, 340, 24, 13, true, true);
         Caption(body, title, 20, 38, 480, 36, 22, true);
+        if (translatedPage == null) return;
         Command(body, T("Русский", "English"), 394, 12, 106, delegate {
             pending.Language = T("ru", "en");
             Program.SetLanguage(pending.Language);
-            DevicePage();
+            translatedPage();
         }, false, 29);
     }
 
@@ -49,7 +52,7 @@ internal sealed partial class BridgeWindow
     {
         selected = null;
         WizardHeader(T("Select a TempoTec output", "Выберите выход TempoTec"),
-            T("1 / 2    DEVICE", "1 / 2    УСТРОЙСТВО"));
+            T("2 / 4    DEVICE", "2 / 4    УСТРОЙСТВО"), DevicePage);
         var card = Card(87, 206);
         Caption(card, T("Connected and saved DACs", "Подключённые и сохранённые ЦАПы"),
             16, 11, 342, 30, 14, true);
@@ -78,8 +81,9 @@ internal sealed partial class BridgeWindow
             22, 299, 475, 83, 14, false, true);
         if (model.Installed)
             Caption(body, T("Current ID   ", "Текущий ID   ") + model.Options.EndpointGuid, 22, 382, 475, 35, 13, true);
-        Command(body, T("Cancel", "Отмена"), 20, 444, 148, LeaveWizard);
-        var next = Command(body, T("Review setup", "Проверить настройки"), 248, 444, 252, Review, true);
+        Command(body, T("APO checks", "Проверка APO"), 20, 444, 152, SetupChecks);
+        Command(body, T("Cancel", "Отмена"), 181, 444, 95, LeaveWizard);
+        var next = proceed = Command(body, T("Preview APO block", "Посмотреть блок APO"), 285, 444, 215, PlannedBlock, true);
         next.Enabled = false;
         EndPage();
 
@@ -138,7 +142,7 @@ internal sealed partial class BridgeWindow
         selected = model.Devices().Find(d => d.Id == pending.Endpoint);
         if (selected == null)
             throw new InvalidOperationException(T("Reconnect the selected DAC first.", "Сначала подключите выбранный ЦАП."));
-        Review();
+        PlannedBlock();
     }
 
     void Review()
@@ -149,7 +153,7 @@ internal sealed partial class BridgeWindow
             switching ? T("Switch output", "Смена выхода") :
             model.UpdateAvailable || !model.ActiveInstall ? T("Update Volume Bridge", "Обновление Volume Bridge") :
             T("Repair Volume Bridge", "Восстановление Volume Bridge");
-        WizardHeader(title, T("2 / 2    CONFIRM", "2 / 2    ПОДТВЕРЖДЕНИЕ"));
+        WizardHeader(title, T("4 / 4    CONFIRM", "4 / 4    ПОДТВЕРЖДЕНИЕ"), Review);
         var card = Card(87, 186);
         Caption(card, selected.Name, 16, 10, 448, 30, 17, true);
         Caption(card, selected.Guid, 16, 43, 448, 24, 13, false, true);
@@ -168,14 +172,15 @@ internal sealed partial class BridgeWindow
         Caption(body, T("ASIO and WASAPI exclusive can bypass this control.",
                         "ASIO и WASAPI Exclusive могут обходить эту регулировку."),
             22, 379, 476, 40, 13, false, true);
-        Command(body, T("Back", "Назад"), 20, 444, 148, DevicePage);
+        start.CheckedChanged += delegate { startup = start.Checked; };
+        mute.CheckedChanged += delegate { pending.MuteOnReconnect = mute.Checked; };
+        limit.CheckedChanged += delegate { pending.LimitEnabled = limit.Checked; };
+        amount.ValueChanged += delegate { pending.Limit = (int)amount.Value; };
+        Command(body, T("Back", "Назад"), 20, 444, 148, PlannedBlock);
         Command(body, !model.Installed ? (portable ? T("Mute and start", "Заглушить и запустить") : T("Mute and install", "Заглушить и установить")) :
             switching ? T("Mute and switch", "Заглушить и сменить ЦАП") : T("Mute and apply", "Заглушить и применить"),
             206, 444, 294, delegate {
-                pending.MuteOnReconnect = mute.Checked;
-                pending.LimitEnabled = limit.Checked;
-                pending.Limit = (int)amount.Value;
-                startup = start.Checked;
+                if (!Preflight.Check(selected).Ready) { PlannedBlock(); return; }
                 model.Install(selected, pending.Clone(), startup, portable);
                 if (!IsDisposed && model.ActiveInstall) Home();
             }, true);
@@ -261,14 +266,16 @@ internal sealed partial class BridgeWindow
             copy.Text = T("Copied", "Скопировано");
         }, false, 32);
 
-        Command(body, T("Repair APO…", "Восстановить APO…"), 20, 307, 233, ExactInstall);
-        Command(body, T("Open folder", "Открыть папку"), 267, 307, 233, model.OpenFolder);
-        Command(body, T("Releases on GitHub ↗", "Обновления на GitHub ↗"), 20, 354, 233, model.Updates);
+        Command(body, T("APO checks and tools", "Проверка и утилиты APO"), 20, 301, 233, DiagnosticChecks);
+        Command(body, T("Preview APO block", "Посмотреть блок APO"), 267, 301, 233, DiagnosticBlock);
+        Command(body, T("Repair APO…", "Восстановить APO…"), 20, 345, 233, ExactInstall);
+        Command(body, T("Open folder", "Открыть папку"), 267, 345, 233, model.OpenFolder);
+        Command(body, T("Releases on GitHub ↗", "Обновления на GitHub ↗"), 20, 389, 233, model.Updates);
         Command(body, Setup.Portable ? T("Detach Portable…", "Отключить Portable…") :
-            T("Uninstall…", "Удалить программу…"), 267, 354, 233, model.Uninstall);
+            T("Uninstall…", "Удалить программу…"), 267, 389, 233, model.Uninstall);
         Caption(body, T("The report excludes paths and device IDs. File checks cannot prove that the audio stream passes through APO.",
             "В отчёте нет путей и ID устройств. Проверка файлов не подтверждает, что аудиопоток проходит через APO."),
-            22, 405, 476, 74, 13, false, true);
+            22, 430, 476, 60, 13, false, true);
         EndPage();
         refresh();
     }

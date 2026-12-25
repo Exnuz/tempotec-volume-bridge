@@ -18,8 +18,10 @@ Source layout
 - Setup.cs and Apo.cs manage installation, backups and the scoped configuration.
 - UI*.cs implements the wizard, tray and two themes.
 - Simulation.cs drives the package-level synthetic scenario. The tests directory contains additional test-only cases.
+- Preflight.cs reads dependency and permission information. UIChecks.cs displays this snapshot and the planned device block.
+- tools/New-Guide.ps1 generates the self-contained HTML and the compressed resource from both docs/installation READMEs. Use one paragraph per line, level-one and level-two headings, bold, HTTPS links and standalone images from docs/screenshots. Regenerate screenshots from the simulated preview, then rebuild before packaging.
 
-Release from a clean checkout. Use the same version in Program.Version, app.manifest, CHANGELOG.md, the notes in docs and the tag. The Windows job tests the ZIP before the tag job stages a draft, downloads and compares both assets. Only the explicitly scheduled v1.1.0 tag publishes automatically. Other tags stay in draft.
+Release from a clean checkout. Use the same version in Program.Version, app.manifest, CHANGELOG.md, the notes in docs and the tag. The Windows job tests the ZIP before the tag job stages a draft, downloads and compares both assets. Only the explicitly scheduled v1.2.0 tag publishes automatically. Other tags stay in draft.
 
 ### Hardware checks still required
 
