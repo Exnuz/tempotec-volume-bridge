@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0 · 2026-12-25
+
+- Added Portable as the first-run default with local BridgeData, optional Windows startup and a detach command that preserves the EXE and backups.
+- Kept the per-user installation path and existing installations. Added simulated coverage for both modes, startup and portable replacement.
+- Published the source under the MIT License with attribution to Exnuz.
+
 ## 1.0.0 · 2026-12-25
 
 First packaged Windows x64 release based on the existing C# bridge and v2 manager.

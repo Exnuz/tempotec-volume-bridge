@@ -13,7 +13,9 @@
 
 The manager expects UTF-8, a local APO folder, a single static Bridge block and a dedicated gain file. It checks literal nested includes, rejects ambiguous dynamic paths, remote shares and oversized files, and does not implement a full APO interpreter. The wizard never edits Peace profiles. A file check cannot detect every bypass, external race or fault. There can be a delay before a disconnect, unexpected edit or failed write is detected. If mute is unconfirmed, stop the source.
 
-Default per-user locations
+Portable stores its configuration and backups in BridgeData next to the executable. Detach it before moving the folder. Both modes use the selected output’s APO configuration. Only one binding should be active.
+
+Installed mode per-user locations
 
 - `%LOCALAPPDATA%\TempoTecVolumeBridge` contains the EXE, settings.ini, manifest.json, per-GUID state and a bounded events.log. A v2 installation may keep its previous location.
 - `%APPDATA%\TempoTecVolumeBridgeLauncher` contains the locator and local backups. Backups and unknown user files survive removal.

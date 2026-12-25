@@ -18,7 +18,7 @@ using System.Reflection;
 
 internal static class Program
 {
-    public const string Version = "1.0.0";
+    public const string Version = "1.1.0";
     public const string FileName = "TempoTecVolumeBridge.exe";
     public static readonly string Home=AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
     internal const string Prefix=@"Local\TempoTecVolumeBridge.";
@@ -36,7 +36,7 @@ internal static class Program
     public static string T(string en,string ru) { return russian ? ru : en; }
     public static bool InstalledPath
     {
-        get { return Demo || String.Equals(Home,Setup.InstallDir.TrimEnd('\\'),StringComparison.OrdinalIgnoreCase); }
+        get { return Demo || Setup.Portable || String.Equals(Home,Setup.InstallDir.TrimEnd('\\'),StringComparison.OrdinalIgnoreCase); }
     }
     public static bool IsRunning
     {
@@ -61,7 +61,7 @@ internal static class Program
                 if (other.Id==p.Id || other.SessionId!=p.SessionId) continue;
                 try
                 {
-                    if (String.Equals(other.MainModule.FileName,Path.Combine(Setup.InstallDir,FileName),StringComparison.OrdinalIgnoreCase)
+                    if (String.Equals(other.MainModule.FileName,Setup.Exe,StringComparison.OrdinalIgnoreCase)
                         && !other.WaitForExit(6000)) throw new IOException(T("Close the running bridge first.","Сначала закройте запущенный Bridge."));
                 }
                 catch(InvalidOperationException) { if (!other.HasExited) throw; }
@@ -116,10 +116,11 @@ internal static class Program
             using(Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath))
             {
                 if(testing) { Simulation.Run(action=="--preview"); return 0; }
+                Setup.DetectMode();
                 if(action=="--stop") { StopExisting(); return 0; }
                 if(action=="--uninstall")
                 {
-                    if(InstalledPath) { StartRemover(); return 0; }
+                    if(InstalledPath && !Setup.Portable) { StartRemover(); return 0; }
                     if(MessageBox.Show(T(
                         "Stop playback. Remove the bridge and its APO block? The selected DAC must be connected and will be muted.",
                         "Остановите воспроизведение. Удалить Bridge и его блок APO? Выбранный ЦАП должен быть подключён и будет заглушён."),
@@ -159,6 +160,10 @@ internal static class Program
     public static void StartRemover()
     {
         if(Demo) throw new InvalidOperationException();
+        if(Setup.Portable) {
+            Process.Start(new ProcessStartInfo(Application.ExecutablePath,"--uninstall"){ UseShellExecute=false,WorkingDirectory=Home }).Dispose();
+            return;
+        }
         string dir=Directory.CreateDirectory(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData),
             "TempoTecVolumeBridgeLauncher","backups","remover-"+Guid.NewGuid().ToString("N"))).FullName;
         string tool=Path.Combine(dir,"Remove.exe");

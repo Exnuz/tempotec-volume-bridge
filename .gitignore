@@ -8,3 +8,4 @@
 *.log
 settings.ini
 self-test-error.txt
+BridgeData/

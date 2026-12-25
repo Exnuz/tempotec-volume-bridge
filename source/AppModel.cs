@@ -26,7 +26,7 @@ internal sealed class AppModel : IDisposable
     string previous="", previousState="";
     DateTime check;
     static string T(string en,string ru) { return Program.T(en,ru); }
-    static string Exe {get {return Path.Combine(Setup.InstallDir,Program.FileName);} }
+    static string Exe {get {return Setup.Exe;} }
     public AppModel()
     {
         Installed=File.Exists(Path.Combine(Setup.InstallDir,"settings.ini"));
@@ -166,7 +166,7 @@ internal sealed class AppModel : IDisposable
         string nonce=Guid.NewGuid().ToString("N");
         using(var ready=new EventWaitHandle(false,EventResetMode.ManualReset,Program.Prefix+"Ready."+nonce))
         using(var p=Process.Start(new ProcessStartInfo(Exe,(verify ? "--startup " : "--enable ")+nonce) {
-            UseShellExecute=false, WorkingDirectory=Setup.InstallDir }))
+            UseShellExecute=false, WorkingDirectory=Path.GetDirectoryName(Exe) }))
         {
             for(int i=0;i<150;i++)
             {
@@ -181,14 +181,26 @@ internal sealed class AppModel : IDisposable
 
     public void Install(Dac d,Settings options,bool startup)
     {
+        Install(d, options, startup, Setup.Portable);
+    }
+
+    public void Install(Dac d,Settings options,bool startup,bool portable)
+    {
         CheckDevice(d);
+        if(Installed && portable!=Setup.Portable) throw Apo.Mismatch();
         bool inPlace=Program.InstalledPath;
+        bool priorMode=Setup.Portable;
         using(LockSetup())
         {
             Busy=true;
             try
             {
-                if(inPlace) Dispose(); else Program.StopExisting();
+                if(inPlace) Dispose();
+                else if(!Installed && Program.IsRunning)
+                    throw new InvalidOperationException(T("Disconnect the existing bridge before changing modes.",
+                        "Сначала отключите прежнюю привязку через удаление Bridge."));
+                else if(Installed) Program.StopExisting();
+                Setup.Portable=portable;
                 Setup.Install(d,options.Clone(),startup);
                 try
                 {
@@ -215,6 +227,7 @@ internal sealed class AppModel : IDisposable
                 }
                 if(!inPlace) Quit();
             }
+            catch { Setup.Portable=priorMode; throw; }
             finally { Busy=false; }
         }
     }
@@ -237,8 +250,8 @@ internal sealed class AppModel : IDisposable
         Apo.Validate(Options);
         Start();
         if(State=="error" || State=="waiting") throw new InvalidOperationException(Message);
-        Setup.Startup=true;
-        Startup=true;
+        if(!Setup.Portable) Setup.Startup=true;
+        Startup=Setup.Startup;
     }
     public void Uninstall()
     {
@@ -253,7 +266,7 @@ internal sealed class AppModel : IDisposable
     public string Diagnostics()
     {
         return String.Format(CultureInfo.InvariantCulture,
-            "TempoTec Volume Bridge {0} · x64\r\nWindows {1}\r\nInstalled: {2}   Startup: {3}\r\n"+
+            "TempoTec Volume Bridge {0} · x64"+(Setup.Portable ? " · Portable" : "")+"\r\nWindows {1}\r\nInstalled: {2}   Startup: {3}\r\n"+
             "State: {4}   APO checks: {5}\r\nWindows: {6}%   Gain: {7:F2} dB\r\n"+
             "Curve: {8}   Limit: {9}   Fade: {10}\r\nMute on reconnect: {11}   Hotkey: {12}\r\n"+
             "Saved DACs: {13}\r\nShared mode only. No signal test.",

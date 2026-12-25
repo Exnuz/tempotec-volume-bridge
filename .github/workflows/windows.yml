@@ -61,7 +61,7 @@ jobs:
           gh release download "$tag" --dir check
           cmp *.zip check/*.zip
           cmp *.sha256 check/*.sha256
-          if [[ "$tag" == v1.0.0 ]]; then
+          if [[ "$tag" == v1.1.0 ]]; then
             gh release edit "$tag" --draft=false --latest
             gh release view "$tag" --json isDraft,tagName,assets,url --jq '{tagName, url, isDraft, files: [.assets[].name]}'
             test "$(gh release view "$tag" --json isDraft --jq .isDraft)" = false

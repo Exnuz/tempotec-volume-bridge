@@ -29,7 +29,7 @@ internal sealed partial class Controller : IDisposable
     {
         options = s;
         selected = new Dac { Id = s.Endpoint, Guid = s.EndpointGuid, Name = s.DeviceName };
-        levelPath = Path.Combine(Program.Root == null ? Program.Home : Setup.InstallDir,
+        levelPath = Path.Combine(Setup.InstallDir,
             "level-" + Apo.Identity(selected.Id, selected.Guid).ToString("B") + ".ini");
         events = new AudioEvents(selected.Id);
     }

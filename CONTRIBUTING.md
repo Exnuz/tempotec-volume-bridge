@@ -19,7 +19,7 @@ Source layout
 - UI*.cs implements the wizard, tray and two themes.
 - Simulation.cs drives the package-level synthetic scenario. The tests directory contains additional test-only cases.
 
-Release from a clean checkout. Use the same version in Program.Version, app.manifest, CHANGELOG.md, the notes in docs and the tag. The Windows job tests the ZIP before the tag job stages a draft, downloads and compares both assets. Only the explicitly scheduled v1.0.0 tag publishes automatically. Other tags stay in draft.
+Release from a clean checkout. Use the same version in Program.Version, app.manifest, CHANGELOG.md, the notes in docs and the tag. The Windows job tests the ZIP before the tag job stages a draft, downloads and compares both assets. Only the explicitly scheduled v1.1.0 tag publishes automatically. Other tags stay in draft.
 
 ### Hardware checks still required
 

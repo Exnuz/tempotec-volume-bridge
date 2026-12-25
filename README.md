@@ -4,18 +4,24 @@
 
 Volume Bridge translates the Windows master slider for a **TempoTec Sonata BHD Pro** into software attenuation in Equalizer APO. It was built for a DAC that went from silence at 0% to full perceived loudness at 2%, while application volume still worked.
 
-**Stop playback, remove headphones and lower hardware volume before setup or switching outputs.** APO can be bypassed by ASIO, WASAPI exclusive mode or disabled audio enhancements. File and registry checks cannot prove the signal is being attenuated. The 1.0.0 tests used simulated endpoints. Physical validation of this build is pending.
+**Stop playback, remove headphones and lower hardware volume before setup or switching outputs.** APO can be bypassed by ASIO, WASAPI exclusive mode or disabled audio enhancements. File and registry checks cannot prove the signal is being attenuated. The 1.1.0 tests used simulated endpoints. Physical validation of this build is pending.
 
 ![English dark theme with simulated device](docs/screenshots/dashboard-en.png)
 
-### Install
+### First run
 
 1. Use Windows 11 x64 with .NET Framework 4.8 or later. Enable [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) for the intended Sonata in Device Selector. Peace is optional.
-2. Extract **TempoTecVolumeBridge-v1.0.0-win-x64.zip** from the release. Run **TempoTecVolumeBridge.exe** from a new folder. Your regular account needs write access to the APO configuration directory. Bridge does not change permissions.
-3. Pick the DAC by name and GUID. Check startup and ceiling preferences. Confirm **Mute and install**. The wizard copies the application into LocalAppData, saves a backup and adds one post-mix block for that output.
+2. Extract **TempoTecVolumeBridge-v1.1.0-win-x64.zip** from the release. Run **TempoTecVolumeBridge.exe** from a new folder. Your regular account needs write access to the APO configuration directory. Bridge does not change permissions.
+3. Pick the DAC by name and GUID. Keep **Portable** or choose **Install for this user**. Check the ceiling and optional **Start with Windows**, then confirm. Both modes mute the selected DAC, back up the configuration and add a scoped APO post-mix block.
 4. Check the Windows level and the detected output before choosing **Resume sound**. Start low with headphones off. An indicated percentage is not a measure of acoustic level.
 
-This is a setup ZIP. After installation use the tray icon. Running the same download again opens the installed copy. Launch an updated EXE from a separate folder for upgrades. The EXE is unsigned.
+![First launch with Portable selected](docs/screenshots/portable-en.png)
+
+**Portable (default)** runs from the extracted writable folder. Keep the original EXE name. Settings, logs and backups stay in `BridgeData` beside the program. No Installed apps registration. Startup is off by default and can be toggled in Settings. For updates, exit first and replace the package files in place. Keep BridgeData. Before moving or deleting the folder, connect the DAC and choose **Diagnostics → Detach Portable** to remove the APO binding and startup shortcut. The EXE and backups remain.
+
+**Install for this user** copies the app to LocalAppData and adds it to Installed apps. Run a newer EXE from a separate folder to upgrade. Existing setups retain their mode. To switch modes, remove the old setup first and launch a fresh extraction. Use only one copy per APO configuration. The EXE is unsigned.
+
+MIT License © 2026 Exnuz. Keep the copyright and permission notice in redistributed copies or substantial portions.
 
 ### Everyday use
 

@@ -19,13 +19,22 @@ internal static class Setup
     static string backup;
     static string dir;
 
-    static string Launcher { get { return Program.Root ?? Path.Combine(
+    internal static bool Portable;
+    internal static string PortableHome { get { return Program.Demo ? Path.Combine(Program.Root,"portable") : Program.Home; } }
+    internal static string PortableData { get { return Path.Combine(PortableHome,"BridgeData"); } }
+    internal static void DetectMode()
+    {
+        Portable = File.Exists(Path.Combine(PortableData,"manifest.json")) ||
+                   File.Exists(Path.Combine(PortableData,"settings.ini"));
+    }
+
+    static string Launcher { get { return Portable ? PortableData : Program.Root ?? Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), Name + "Launcher"); } }
     static string Locator { get { return Path.Combine(Launcher, "location.txt"); } }
     static string Shortcut { get { return Program.Root == null ?
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), Product + ".lnk") :
         Path.Combine(Program.Root, "startup.lnk"); } }
-    static string Exe { get { return Path.Combine(InstallDir, Name + ".exe"); } }
+    internal static string Exe { get { return Path.Combine(Portable ? PortableHome : InstallDir, Program.FileName); } }
     static string Manifest { get { return Path.Combine(InstallDir, "manifest.json"); } }
     static string Options { get { return Path.Combine(InstallDir, "settings.ini"); } }
 
@@ -33,6 +42,11 @@ internal static class Setup
     {
         get {
             if (dir != null) return dir;
+            if (Portable) {
+                if (PortableHome.StartsWith(@"\\") || (Directory.Exists(PortableData) &&
+                    (File.GetAttributes(PortableData) & FileAttributes.ReparsePoint) != 0)) throw Apo.Mismatch();
+                return PortableData;
+            }
             string local = Path.GetFullPath(Program.Root ??
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData)).TrimEnd('\\');
             string target = Path.Combine(local, Name);
@@ -82,6 +96,8 @@ internal static class Setup
         if ((string)values["Endpoint"] != s.Endpoint || !Apo.Same((string)values["ConfigDir"], s.ConfigDir))
             throw Apo.Mismatch();
         int version = (int)values["Version"];
+        if (Portable != (values.ContainsKey("Portable") && Object.Equals(values["Portable"],true)))
+            throw Apo.Mismatch();
         if (version == 2) {
             // Previous PowerShell installer recorded the full endpoint but no separate GUID/hash.
             if (checkExe && (Guard.Read(Exe) == null ||
@@ -89,7 +105,7 @@ internal static class Setup
         }
         else if (version != 3 || (string)values["Product"] != Name ||
             Guid.ParseExact((string)values["EndpointGuid"], "B") != guid ||
-            (checkExe && (string)values["ExeSha256"] != Hash(Guard.Read(Exe) ?? new byte[0])))
+            (checkExe && !Portable && (string)values["ExeSha256"] != Hash(Guard.Read(Exe) ?? new byte[0])))
             throw Apo.Mismatch();
     }
 
@@ -191,7 +207,7 @@ internal static class Setup
                     dynamic link = Link(tmp);
                     link.TargetPath = Exe;
                     link.Arguments = "--startup";
-                    link.WorkingDirectory = InstallDir;
+                    link.WorkingDirectory = Path.GetDirectoryName(Exe);
                     link.Description = Product;
                     link.Save();
                     next = File.ReadAllBytes(tmp);
@@ -241,7 +257,7 @@ internal static class Setup
     static Settings Existing(ApoDocument document)
     {
         if (Guard.Read(Options) == null) {
-            if (document.Device != Guid.Empty || Guard.Read(Manifest) != null || Guard.Read(Exe) != null)
+            if (document.Device != Guid.Empty || Guard.Read(Manifest) != null || (!Portable && Guard.Read(Exe) != null))
                 throw Apo.Mismatch();
             return null;
         }
@@ -297,9 +313,11 @@ internal static class Setup
             Directory.CreateDirectory(stage);
             s.Save(stage);
             string src = Assembly.GetExecutingAssembly().Location;
+            if (Portable && !Program.Demo && !Apo.Same(src,Exe))
+                throw new IOException(Program.T("Keep the original EXE name for portable mode.", "Для Portable сохраните исходное имя EXE."));
             byte[] binary = File.ReadAllBytes(src);
             byte[] manifest = Utf8(Json.Serialize(new {
-                Product = Name, Version = 3, s.Endpoint, s.EndpointGuid, s.ConfigDir,
+                Product = Name, Version = 3, Portable, s.Endpoint, s.EndpointGuid, s.ConfigDir,
                 ExeSha256 = Hash(binary), Backup = backup
             }));
             byte[] config = Utf8(document.Text);
@@ -320,14 +338,14 @@ internal static class Setup
                         Guard.Replace(gainPath, Utf8(Apo.Silence), null);
                 });
             Directory.CreateDirectory(InstallDir);
-            if (!Apo.Same(src, Exe)) Change(Exe, Guard.Read(Exe), binary);
+            if (!Portable && !Apo.Same(src, Exe)) Change(Exe, Guard.Read(Exe), binary);
             Change(Options, Guard.Read(Options), File.ReadAllBytes(Path.Combine(stage, "settings.ini")));
             Change(Manifest, Guard.Read(Manifest), manifest);
-            Change(Locator, Guard.Read(Locator), Utf8(InstallDir));
+            if (!Portable) Change(Locator, Guard.Read(Locator), Utf8(InstallDir));
             if (!Guard.Equal(Guard.Read(gainPath), Utf8(Apo.Silence))) throw Apo.Mismatch();
             Change(configPath, config, updated);
             Apo.Validate(s);
-            Register(true);
+            if (!Portable) Register(true);
             if (startup || hadStartup) Startup = startup;
             // Caller verifies readiness before Confirm. Do not unmute here.
         }
@@ -350,7 +368,7 @@ internal static class Setup
             if (!Apo.Same(configPath, Apo.MainPath) || !Guard.Equal(Guard.Read(configPath), Utf8(document.Text))) throw Apo.Mismatch();
             Audio.Mute(old.Endpoint);
             if (hadStartup) Startup = false;
-            Register(false);
+            if (!Portable) Register(false);
             Change(configPath, Utf8(document.Text), Utf8(document.Remove()));
             if (gain != null) Change(gainPath, gain, null);
             string events = Path.Combine(InstallDir, "events.log");
@@ -365,7 +383,7 @@ internal static class Setup
                 if (level != null && ApoDocument.Strict.GetString(level).StartsWith("# TempoTecVolumeBridge level v1\r\n" + device.Id + "\r\n", StringComparison.Ordinal))
                     Change(path, level, null);
             }
-            foreach (string path in new [] { Options, Manifest, Locator, Exe })
+            foreach (string path in Portable ? new [] { Options, Manifest } : new [] { Options, Manifest, Locator, Exe })
                 Change(path, Guard.Read(path), null);
             string removedDir = InstallDir;
             Confirm();

@@ -13,6 +13,7 @@ if ($Archive) {
     $expected='TempoTecVolumeBridge.exe','README.ru.txt','README.en.txt','LICENSE.txt','Manage.ps1',
         '01_Install.bat','02_Enable.bat','03_Disable.bat','04_Uninstall.bat','05_Status.bat','06_Open_APO_Config.bat'
     if (Compare-Object $expected (Get-ChildItem -LiteralPath $run -Force).Name) { throw 'Unexpected ZIP contents' }
+    if (Compare-Object (Get-Content "$run\LICENSE.txt") (Get-Content "$root\LICENSE") -SyncWindow 0) { throw 'License mismatch' }
 } else {
     & "$root\build.ps1" -Tests
     $exe=Join-Path $run 'Bridge.Tests.exe'
@@ -32,7 +33,7 @@ if (!$report.StartsWith('PASS ')) {throw 'Missing success marker'}
 Write-Host $report
 if ($Preview) {
     foreach ($lang in '.','en-dark') {
-        foreach ($page in 'dashboard','devices','wizard','switch','diagnostics','settings') {
+        foreach ($page in 'portable','install','confirm','dashboard','devices','wizard','switch','diagnostics','settings') {
             if (!(Test-Path (Join-Path $fixture[0].FullName "$lang\$page.png"))) { throw "Missing $lang/$page" }
         }
     }

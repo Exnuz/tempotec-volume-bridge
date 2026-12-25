@@ -161,6 +161,17 @@ internal static class SetupTests
         Setup.Confirm();
         Apo.Validate(old);
         Check(Settings.Load(home).Endpoint == first.Id && Setup.Startup, "lost v2 endpoint or startup");
+        // v1.0.0 used v3 manifests without a Portable key.
+        var json = new System.Web.Script.Serialization.JavaScriptSerializer();
+        var installed = json.Deserialize<Dictionary<string,object>>(File.ReadAllText(manifest));
+        Check(installed.Remove("Portable"), "missing mode marker");
+        Text(manifest,json.Serialize(installed));
+        Setup.DetectMode();
+        Check(!Setup.Portable,"wrong mode for installed v1.0.0");
+        Setup.Install(first,Settings.Load(home),true);
+        Setup.Confirm();
+        Check(File.Exists(Path.Combine(Program.Root,"uninstall.test")) && Setup.Startup &&
+              File.ReadAllText(shortcut)==exe,"lost installed mode after upgrade");
         Setup.Remove();
         Check(!File.Exists(state) && !File.Exists(log) && File.Exists(notes), "incomplete owned file cleanup");
     }

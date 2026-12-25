@@ -8,12 +8,14 @@ internal sealed partial class BridgeWindow
     Settings pending;
     Dac selected;
     ComboBox deviceSelector;
-    bool startup;
+    bool startup, portable;
+    ComboBox modeSelector;
 
     public void Devices()
     {
         pending = model.Options.Clone();
-        startup = !model.Installed || model.Startup;
+        portable = !model.Installed || Setup.Portable;
+        startup = model.Startup;
         DevicePage();
     }
 
@@ -55,7 +57,23 @@ internal sealed partial class BridgeWindow
         var box = deviceSelector = Choice(card, T("Output", "Выход"), 16, 53, 448);
         var guid = Caption(card, "", 16, 85, 448, 32, 13, false, true);
         var readiness = Caption(card, "", 16, 118, 448, 77);
-        Caption(body, T("Equalizer APO is required. In Device Selector, enable it for the intended TempoTec output. Confirm the ID if two DACs have the same name.",
+        if (!model.Installed) {
+            var mode = Card(305, 121);
+            Caption(mode, T("Mode", "Режим"), 16, 11, 94, 31, 14, true);
+            modeSelector = Choice(mode, T("Mode", "Режим"), 112, 14, 350,
+                T("Portable · this folder", "Portable · в этой папке"),
+                T("Install for this user", "Установить для пользователя"));
+            var detail = Caption(mode, "", 16, 45, 448, 68, 13, false, true);
+            modeSelector.SelectedIndexChanged += delegate {
+                portable = modeSelector.SelectedIndex == 0;
+                detail.Text = portable
+                    ? T("Keep this folder. BridgeData holds settings and backups beside the EXE. Startup is optional. Equalizer APO is required.",
+                        "Не удаляйте папку. Настройки и копии хранятся в BridgeData рядом с EXE. Автозапуск по желанию. Нужен Equalizer APO.")
+                    : T("Copy the app into LocalAppData and register it in Installed apps. Equalizer APO is required.",
+                        "Программа будет скопирована в LocalAppData и появится в списке установленных приложений. Нужен Equalizer APO.");
+            };
+            modeSelector.SelectedIndex = portable ? 0 : 1;
+        } else Caption(body, T("Equalizer APO is required. In Device Selector, enable it for the intended TempoTec output. Confirm the ID if two DACs have the same name.",
             "Нужен Equalizer APO. В его Device Selector включите нужный выход TempoTec. Если у двух ЦАПов совпадают названия, сверьте идентификатор."),
             22, 299, 475, 83, 14, false, true);
         if (model.Installed)
@@ -116,6 +134,7 @@ internal sealed partial class BridgeWindow
     {
         pending = model.Options.Clone();
         startup = model.Startup;
+        portable = Setup.Portable;
         selected = model.Devices().Find(d => d.Id == pending.Endpoint);
         if (selected == null)
             throw new InvalidOperationException(T("Reconnect the selected DAC first.", "Сначала подключите выбранный ЦАП."));
@@ -126,7 +145,7 @@ internal sealed partial class BridgeWindow
     {
         if (selected == null) return;
         bool switching = model.Installed && selected.Id != pending.Endpoint;
-        string title = !model.Installed ? T("Install Volume Bridge", "Установка Volume Bridge") :
+        string title = !model.Installed ? (portable ? T("Set up Portable", "Настройка Portable") : T("Install Volume Bridge", "Установка Volume Bridge")) :
             switching ? T("Switch output", "Смена выхода") :
             model.UpdateAvailable || !model.ActiveInstall ? T("Update Volume Bridge", "Обновление Volume Bridge") :
             T("Repair Volume Bridge", "Восстановление Volume Bridge");
@@ -150,14 +169,14 @@ internal sealed partial class BridgeWindow
                         "ASIO и WASAPI Exclusive могут обходить эту регулировку."),
             22, 379, 476, 40, 13, false, true);
         Command(body, T("Back", "Назад"), 20, 444, 148, DevicePage);
-        Command(body, !model.Installed ? T("Mute and install", "Заглушить и установить") :
+        Command(body, !model.Installed ? (portable ? T("Mute and start", "Заглушить и запустить") : T("Mute and install", "Заглушить и установить")) :
             switching ? T("Mute and switch", "Заглушить и сменить ЦАП") : T("Mute and apply", "Заглушить и применить"),
             206, 444, 294, delegate {
                 pending.MuteOnReconnect = mute.Checked;
                 pending.LimitEnabled = limit.Checked;
                 pending.Limit = (int)amount.Value;
                 startup = start.Checked;
-                model.Install(selected, pending.Clone(), startup);
+                model.Install(selected, pending.Clone(), startup, portable);
                 if (!IsDisposed && model.ActiveInstall) Home();
             }, true);
         EndPage();
@@ -245,7 +264,8 @@ internal sealed partial class BridgeWindow
         Command(body, T("Repair APO…", "Восстановить APO…"), 20, 307, 233, ExactInstall);
         Command(body, T("Open folder", "Открыть папку"), 267, 307, 233, model.OpenFolder);
         Command(body, T("Releases on GitHub ↗", "Обновления на GitHub ↗"), 20, 354, 233, model.Updates);
-        Command(body, T("Uninstall…", "Удалить программу…"), 267, 354, 233, model.Uninstall);
+        Command(body, Setup.Portable ? T("Detach Portable…", "Отключить Portable…") :
+            T("Uninstall…", "Удалить программу…"), 267, 354, 233, model.Uninstall);
         Caption(body, T("The report excludes paths and device IDs. File checks cannot prove that the audio stream passes through APO.",
             "В отчёте нет путей и ID устройств. Проверка файлов не подтверждает, что аудиопоток проходит через APO."),
             22, 405, 476, 74, 13, false, true);

@@ -35,6 +35,49 @@ internal static class Simulation
         Program.FakeDevices.Clear();
         Program.FakeDevices.Add(a);
         Program.FakeDevices.Add(b);
+        Directory.CreateDirectory(Setup.PortableHome);
+        var binary=Path.Combine(Setup.PortableHome, Program.FileName);
+        File.WriteAllText(binary,"fixture binary");
+        string local=Setup.InstallDir;
+        using(var fresh=new AppModel())
+        {
+            if(preview) {
+                fresh.Options.Language="ru";
+                Program.SetLanguage("ru");
+                using(var ui=new BridgeUI(fresh,false)) ui.Preview(root);
+            }
+            fresh.Install(a,new Settings(),false,true);
+            Check(fresh.Running && fresh.State=="muted" && !Setup.Startup && Setup.Portable,"portable first run");
+            Check(File.Exists(Path.Combine(Setup.PortableData,"settings.ini")) &&
+                Directory.Exists(Path.Combine(Setup.PortableData,"backups")) &&
+                !Directory.Exists(local) && !File.Exists(Path.Combine(root,"location.txt")) &&
+                !File.Exists(Path.Combine(root,"uninstall.test")),"portable isolation");
+            var change=fresh.Options.Clone();
+            change.LimitEnabled=true;
+            fresh.Save(change,true);
+            Check(File.ReadAllText(Path.Combine(root,"startup.lnk"))==binary,"portable startup target");
+        }
+        Setup.Portable=false;
+        File.WriteAllText(binary,"updated binary");
+        Setup.DetectMode();
+        using(var saved=new AppModel()) {
+            Check(saved.ActiveInstall && saved.Startup && saved.Options.LimitEnabled,"portable relaunch");
+            saved.Start();
+            Check(saved.State=="muted","portable reconnect");
+            try { saved.Install(a,saved.Options.Clone(),false,false); throw new Exception("unexpected mode switch"); }
+            catch(InvalidOperationException) {}
+            Check(saved.Running && Setup.Portable && saved.Startup,"mixed modes");
+            saved.Disable();
+            saved.Enable();
+            Check(!Setup.Startup,"portable opt-in only");
+            saved.Save(saved.Options.Clone(),true);
+            saved.Uninstall();
+            Check(!Setup.Startup && File.ReadAllText(binary)=="updated binary" &&
+                File.ReadAllText(Apo.MainPath)==original && !Directory.Exists(local) &&
+                Directory.Exists(Path.Combine(Setup.PortableData,"backups")),"detach portable");
+        }
+        Setup.DetectMode();
+        Check(!Setup.Portable,"stale marker");
         using(var model=new AppModel())
         {
             Check(!model.Installed,"initial state");
@@ -85,6 +128,6 @@ internal static class Simulation
             Check(File.ReadAllText(Apo.MainPath)==original && !File.Exists(Apo.GainPath) && !Setup.Startup,"remove");
         }
         File.WriteAllText(Path.Combine(root,"result.txt"),"PASS "+Program.Version+
-            " | curves, setup, mute, resume, ceiling, disable, no fallback, enable, rebind, uninstall, APO preservation");
+            " | portable, opt-in startup, relaunch, detach, curves, setup, mute, resume, ceiling, disable, no fallback, enable, rebind, uninstall, APO preservation");
     }
 }

@@ -24,7 +24,7 @@ internal sealed partial class BridgeWindow : Form
     {
         this.model = model;
         this.changed = changed;
-        Text = "TempoTec Volume Bridge";
+        Text = "TempoTec Volume Bridge" + (Setup.Portable ? " · Portable" : "");
         Icon = Program.Icon;
         DoubleBuffered = true;
         AutoScaleMode = AutoScaleMode.None;
@@ -384,6 +384,19 @@ internal sealed partial class BridgeWindow : Form
     void PreviewPages(string folder)
     {
         Directory.CreateDirectory(folder);
+        if (!model.Installed) {
+            Devices();
+            if (!portable || startup || modeSelector.SelectedIndex != 0 || deviceSelector.SelectedIndex != -1)
+                throw new InvalidOperationException("Unexpected first-run defaults");
+            deviceSelector.SelectedIndex=0;
+            Snapshot(folder,"portable");
+            modeSelector.SelectedIndex=1;
+            if(portable) throw new InvalidOperationException("Install mode not selected");
+            Snapshot(folder,"install");
+            modeSelector.SelectedIndex=0;
+            Review(); Snapshot(folder,"confirm");
+            return;
+        }
         Home(); Snapshot(folder, "dashboard");
         Preferences(); Snapshot(folder, "settings");
         Diagnostics(); Snapshot(folder, "diagnostics");

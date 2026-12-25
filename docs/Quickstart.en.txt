@@ -1,4 +1,4 @@
-TempoTec Volume Bridge 1.0.0 • Windows x64 • Sonata BHD Pro
+TempoTec Volume Bridge 1.1.0 • Windows x64 • Sonata BHD Pro
 
 Stop playback, take off headphones and lower the physical volume first.
 A faulty DAC may play loudly at 2% in Windows. ASIO, WASAPI exclusive and
@@ -10,7 +10,8 @@ This build was tested with simulated devices only.
 2. Extract the ZIP to a new folder. Run TempoTecVolumeBridge.exe as the
    usual user with write access to the Equalizer APO configuration.
 3. Select the output by name and GUID. Check the ceiling and startup options.
-   Keep the default reconnect mute. Choose “Mute and install”.
+   Choose Portable (default) or Install for this user. Keep reconnect mute.
+   Start with Windows is optional and off by default. Confirm the mode.
 4. Confirm the correct output, a low Windows slider setting and no warnings.
    Choose “Resume sound” only when ready. Start at the lowest level with
    headphones off your ears.
@@ -25,7 +26,12 @@ If Peace replaces config.txt, stop playback. Check the output and use
 Diagnostics → Repair APO for the Bridge block. Never replace the entire file
 or edit tempotec-volume.txt by hand.
 
-To update, extract the new release separately and start its EXE.
+Portable stores settings and backups in BridgeData beside the EXE. Enable
+startup in Settings if desired. To update, exit and replace package files
+in place, keeping BridgeData and the EXE name. Before moving or deleting,
+connect the DAC and use Diagnostics → Detach Portable.
+
+To update an installed copy, extract the new release separately and run it.
 To remove, connect the selected DAC and use Diagnostics → Uninstall.
 Lower hardware volume before unmuting. Backups remain in
 %APPDATA%\TempoTecVolumeBridgeLauncher\backups.
