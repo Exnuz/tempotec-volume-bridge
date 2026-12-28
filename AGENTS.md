@@ -1,0 +1,7 @@
+# TempoTec Volume Bridge
+
+- Continue from the existing repository. Preserve user edits, profiles, unrelated changes and other contributors' work. Use small focused commits, push verified work regularly, isolate experiments on branches, never rewrite shared history or force push. Keep repository visibility unchanged.
+- Keep the original full MIT license and Copyright (c) 2026 Exnuz for project code. Preserve upstream licenses, years and notices. Add THIRD_PARTY_NOTICES where applicable. Exclude material with unclear rights, proprietary drivers, secrets, personal data and build products.
+- Maintain concise English and Russian READMEs covering purpose, supported systems, setup, downloads, screenshots where useful, limitations, reproducible build instructions, MIT and [Exnuz](https://github.com/Exnuz). Keep Unreleased and meaningful versions in CHANGELOG.md.
+- Use the isolated package and regression checks in CONTRIBUTING.md and Windows CI. Test the shipped entry point. Separate simulation results from hardware observations. No live audio, APO, startup, firmware or driver changes without a separately authorized safe test. Never fall back to another output or change Realtek or unrelated profiles. Keep research private.
+- Release meaningful versions autonomously to the existing repository when ready. Check P0/P1 risks, build, compatibility and docs. Defer blocked changes. Without physical validation use a clearly labelled preview or beta only when no blocker remains. Include tag, notes, downloadable ZIP and SHA-256. Avoid documentation-only version bumps.

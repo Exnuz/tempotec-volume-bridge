@@ -27,7 +27,7 @@ Open **START-HERE.html** in the ZIP after extraction or choose **Setup guide** i
 
 **Install for this user** copies the app to LocalAppData and adds it to Installed apps. Run a newer EXE from a separate folder to upgrade. Existing setups retain their mode. To switch modes, remove the old setup first and launch a fresh extraction. Use only one copy per APO configuration. The EXE is unsigned.
 
-MIT License © 2026 Exnuz. Keep the copyright and permission notice in redistributed copies or substantial portions.
+MIT License © 2026 [Exnuz](https://github.com/Exnuz). Keep the copyright and permission notice in redistributed copies or substantial portions.
 
 ### Everyday use
 
