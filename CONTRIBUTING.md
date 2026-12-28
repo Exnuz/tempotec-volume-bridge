@@ -21,7 +21,7 @@ Source layout
 - Preflight.cs reads dependency and permission information. UIChecks.cs displays this snapshot and the planned device block.
 - tools/New-Guide.ps1 generates the self-contained HTML and the compressed resource from both docs/installation READMEs. Use one paragraph per line, level-one and level-two headings, bold, HTTPS links and standalone images from docs/screenshots. Regenerate screenshots from the simulated preview, then rebuild before packaging.
 
-Release from a clean checkout. Use the same version in Program.Version, app.manifest, CHANGELOG.md, the notes in docs and the tag. The Windows job tests the ZIP before the tag job stages a draft, downloads and compares both assets. Only the explicitly scheduled v1.2.0 tag publishes automatically. Other tags stay in draft.
+Release from a clean checkout. Use the same version in Program.Version, app.manifest, CHANGELOG.md, the notes in docs and the tag. The Windows job tests the ZIP before the tag job stages a draft, downloads and compares both assets. Only v1.3.0-beta.1 publishes automatically as a prerelease. FileVersion and the manifest use the numeric base version. Other tags stay in draft.
 
 ### Hardware checks still required
 

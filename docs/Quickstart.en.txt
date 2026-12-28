@@ -1,4 +1,6 @@
-TempoTec Volume Bridge 1.2.0 • Windows x64 • Sonata BHD Pro
+TempoTec Volume Bridge 1.3.0-beta.1 • Windows x64 • Sonata BHD Pro
+
+Beta · For a read-only DAC report, extract the beta into an empty folder and run Tools\07_DAC_Report.bat with exactly one compatible Sonata connected. No setup, playback or Equalizer APO is needed for this report. Use Ctrl+A and Ctrl+C to copy. Windows reports settings, not measured output. Hardware validation is pending.
 
 Open START-HERE.html for the illustrated English and Russian guide.
 Equalizer APO is required. Download https://sourceforge.net/projects/equalizerapo/

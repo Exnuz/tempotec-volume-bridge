@@ -1,6 +1,8 @@
 # TempoTec Volume Bridge
 
-[Русская инструкция](README.ru.md) · [Download for Windows x64](https://github.com/Exnuz/tempotec-volume-bridge/releases/latest) · [Changes](CHANGELOG.md)
+Beta · For a read-only DAC report, extract the beta into an empty folder and run Tools\07_DAC_Report.bat with exactly one compatible Sonata connected. No setup, playback or Equalizer APO is needed for this report. Use Ctrl+A and Ctrl+C to copy. Windows reports settings, not measured output. Hardware validation is pending.
+
+[Русская инструкция](README.ru.md) · [Download for Windows x64](https://github.com/Exnuz/tempotec-volume-bridge/releases/tag/v1.3.0-beta.1) · [Changes](CHANGELOG.md)
 
 > **Equalizer APO is required in both modes. Peace is optional.** [Get Equalizer APO](https://sourceforge.net/projects/equalizerapo/) and enable it for the Sonata in Device Selector. Bridge generates its own configuration. No manual import is needed.
 >
@@ -8,14 +10,14 @@
 
 Volume Bridge translates the Windows master slider for a **TempoTec Sonata BHD Pro** into software attenuation in Equalizer APO. It was built for a DAC that went from silence at 0% to full perceived loudness at 2%, while application volume still worked.
 
-**Stop playback, remove headphones and lower hardware volume before setup or switching outputs.** APO can be bypassed by ASIO, WASAPI exclusive mode or disabled audio enhancements. File and registry checks cannot prove the signal is being attenuated. The 1.2.0 tests used simulated endpoints. Physical validation of this build is pending.
+**Stop playback, remove headphones and lower hardware volume before setup or switching outputs.** APO can be bypassed by ASIO, WASAPI exclusive mode or disabled audio enhancements. File and registry checks cannot prove the signal is being attenuated. The 1.3.0-beta.1 tests used simulated endpoints. Physical validation of this build is pending.
 
 ![English dark theme with simulated device](docs/screenshots/dashboard-en.png)
 
 ### First run
 
 1. Use Windows 11 x64 with .NET Framework 4.8 or later. Enable [Equalizer APO](https://sourceforge.net/projects/equalizerapo/) for the intended Sonata in Device Selector. Peace is optional.
-2. Extract **TempoTecVolumeBridge-v1.2.0-win-x64.zip** from the release. Run **TempoTecVolumeBridge.exe** from a new folder. Your regular account needs write access to the APO configuration directory. Bridge does not change permissions.
+2. Extract **TempoTecVolumeBridge-v1.3.0-beta.1-win-x64.zip** from the release. Run **TempoTecVolumeBridge.exe** from a new folder. Your regular account needs write access to the APO configuration directory. Bridge does not change permissions.
 3. Check the detected APO installation and permissions. Pick the DAC by name and GUID. Keep **Portable** or choose **Install for this user**. Preview the device block, check the ceiling and optional **Start with Windows**, then confirm. Both modes mute the selected DAC, back up the configuration and add a scoped APO post-mix block.
 4. Check the Windows level and the detected output before choosing **Resume sound**. Start low with headphones off. An indicated percentage is not a measure of acoustic level.
 

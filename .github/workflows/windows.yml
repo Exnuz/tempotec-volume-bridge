@@ -28,6 +28,20 @@ jobs:
           $tag = if ($env:GITHUB_REF_TYPE -eq 'tag') { $env:GITHUB_REF_NAME } else { '' }
           $zip = .\tools\Package.ps1 -Tag $tag
           .\tests\Test-Package.ps1 -Archive $zip -Preview
+      - name: Open standalone report on hosted Windows without a DAC
+        shell: powershell
+        run: |
+          $folder = Join-Path $env:RUNNER_TEMP 'Bridge report'
+          Expand-Archive -LiteralPath (Get-ChildItem dist/*.zip | Where-Object Name -like 'TempoTecVolumeBridge-*').FullName -DestinationPath $folder
+          & "$folder\Tools\07_DAC_Report.bat" --quiet
+          if ($LASTEXITCODE) { throw 'Launcher failed' }
+          for ($i=0; $i -lt 30; $i++) {
+            $app = Get-Process -Name TempoTecVolumeBridge -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq "$folder\TempoTecVolumeBridge.exe" -and $_.MainWindowTitle -like 'DAC report*' }
+            if ($app) { break }
+            Start-Sleep -Milliseconds 300
+          }
+          if (!$app -or !$app.CloseMainWindow() -or !$app.WaitForExit(5000) -or $app.ExitCode) { throw 'Report window smoke test failed' }
+          if (Test-Path "$folder\BridgeData") { throw 'Unexpected setup' }
       - uses: actions/upload-artifact@v4
         with:
           name: windows-zip
@@ -61,8 +75,9 @@ jobs:
           gh release download "$tag" --dir check
           cmp *.zip check/*.zip
           cmp *.sha256 check/*.sha256
-          if [[ "$tag" == v1.2.0 ]]; then
-            gh release edit "$tag" --draft=false --latest
+          if [[ "$tag" == v1.3.0-beta.1 ]]; then
+            gh release edit "$tag" --draft=false --prerelease --latest=false
+            test "$(gh release view "$tag" --json isPrerelease --jq .isPrerelease)" = true
             gh release view "$tag" --json isDraft,tagName,assets,url --jq '{tagName, url, isDraft, files: [.assets[].name]}'
             test "$(gh release view "$tag" --json isDraft --jq .isDraft)" = false
           fi

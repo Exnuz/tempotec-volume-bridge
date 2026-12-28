@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## 1.3.0-beta.1 · 2026-12-28
+
+- Read Windows volume capabilities, dB range, step index, mute, master and channel levels without starting audio processing via Tools/07_DAC_Report.bat.
+- Include the selected output's readings in Diagnostics. Copy the displayed snapshot without a second query.
+- Simulated verification only. The audio path is unchanged.
+
 ## 1.2.0 · 2026-12-25
 
 - Added a bilingual four-step wizard with Equalizer APO discovery, permissions, attachment checks and a preview of the device-specific configuration.

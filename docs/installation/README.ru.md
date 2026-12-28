@@ -1,12 +1,14 @@
 # Первый запуск
 
+Beta · Для проверки ЦАПа распакуйте бету в пустую папку и запустите Tools\07_DAC_Report.bat при одном подключённом совместимом Sonata. Для отчёта не нужны установка, воспроизведение или Equalizer APO. Копирование по Ctrl+A и Ctrl+C. Это показания Windows. Реальный уровень сигнала на выходе не измерялся.
+
 **Equalizer APO обязателен. Peace — по желанию.** Bridge читает ползунок Windows, а Equalizer APO ослабляет сигнал для Sonata BHD Pro. Отдельно загружать фильтры не нужно.
 
 **До настройки остановите воспроизведение, снимите наушники и убавьте аппаратную громкость.** Даже 2% в Windows могут оказаться слишком громкими. ASIO, WASAPI Exclusive и отключённые звуковые эффекты могут обходить APO.
 
 ## 01 · Скачайте обе программы
 
-В [релизе Bridge](https://github.com/Exnuz/tempotec-volume-bridge/releases/latest) раскройте **Assets**. Скачайте **TempoTecVolumeBridge-v1.2.0-win-x64.zip**. Файл .sha256 служит для проверки архива, а Source code содержит только исходники. Распакуйте ZIP через «Извлечь всё» в постоянную папку с правом записи.
+В [релизе Bridge](https://github.com/Exnuz/tempotec-volume-bridge/releases/tag/v1.3.0-beta.1) раскройте **Assets**. Скачайте **TempoTecVolumeBridge-v1.3.0-beta.1-win-x64.zip**. Файл .sha256 служит для проверки архива, а Source code содержит только исходники. Распакуйте ZIP через «Извлечь всё» в постоянную папку с правом записи.
 
 Для Windows 11 x64 с .NET Framework 4.8 или новее скачайте [Equalizer APO с сайта проекта](https://sourceforge.net/projects/equalizerapo/). Запустите установщик и следуйте подсказкам. Если APO уже есть, переходите к выбору выхода.
 
