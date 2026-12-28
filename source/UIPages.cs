@@ -262,7 +262,7 @@ internal sealed partial class BridgeWindow
         Command(card, T("Refresh", "Обновить"), 16, 180, 122, refresh, false, 32);
         Button copy = null;
         copy = Command(card, T("Copy diagnostics", "Копировать отчёт"), 236, 180, 228, delegate {
-            if (!Program.Demo) Clipboard.SetText(model.Diagnostics());
+            if (!Program.Demo) Clipboard.SetText(log.Text);
             copy.Text = T("Copied", "Скопировано");
         }, false, 32);
 

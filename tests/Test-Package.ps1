@@ -12,7 +12,7 @@ if ($Archive) {
     if ((Get-FileHash $exe).Hash -ne (Get-FileHash "$root\payload\TempoTecVolumeBridge.exe").Hash) { throw 'Unexpected binary' }
     $expected='TempoTecVolumeBridge.exe','START-HERE.html','README.ru.txt','README.en.txt','LICENSE.txt','Tools'
     $commands='Manage.ps1',
-        '01_Install.bat','02_Enable.bat','03_Disable.bat','04_Uninstall.bat','05_Status.bat','06_Open_APO_Config.bat'
+        '01_Install.bat','02_Enable.bat','03_Disable.bat','04_Uninstall.bat','05_Status.bat','06_Open_APO_Config.bat','07_DAC_Report.bat'
     if (Compare-Object $expected (Get-ChildItem -LiteralPath $run -Force).Name) { throw 'Unexpected ZIP contents' }
     if (Compare-Object $commands (Get-ChildItem -LiteralPath "$run\Tools" -Force).Name) {throw 'Unexpected Tools contents'}
     foreach($command in $commands) {

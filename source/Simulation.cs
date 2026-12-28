@@ -40,8 +40,17 @@ internal static class Simulation
         var a=Fixture(1);
         var b=Fixture(2);
         Program.FakeDevices.Clear();
+        Check(!DacReport.Standalone().Contains("Master ("),"no report without DAC");
         Program.FakeDevices.Add(a);
+        int muteCount=Program.Muted.Count;
+        DacReport.Show();
+        string snapshot=DacReport.Standalone();
+        Check(snapshot.Contains("Channel 1 (dB)") && snapshot.Contains("Hardware flags:") &&
+            !snapshot.Contains(a.Guid) && !snapshot.Contains(a.Name) && !snapshot.Contains(root) &&
+            Program.Muted.Count==muteCount,"read-only DAC report");
+        Check(DacReport.Snapshot(b).Contains("unavailable"),"no fallback");
         Program.FakeDevices.Add(b);
+        Check(!DacReport.Standalone().Contains("Master ("),"reject ambiguous selection");
         Directory.CreateDirectory(Setup.PortableHome);
         var binary=Path.Combine(Setup.PortableHome, Program.FileName);
         File.WriteAllText(binary,"fixture binary");
@@ -91,7 +100,7 @@ internal static class Simulation
             model.Install(a,new Settings {Language="ru",Fade=false},true);
             Check(model.Installed && model.Startup && model.State=="muted" && Audio.FakeMuted,"muted install");
             string report=model.Diagnostics();
-            Check(report.Contains("Peace detected: True") && report.Contains("Include: True") &&
+            Check(report.Contains("Range (dB)") && report.Contains("Peace detected: True") && report.Contains("Include: True") &&
                 !report.Contains(root) && !report.Contains(a.Guid),"anonymous diagnostics");
             model.Resume();
             Thread.Sleep(150);

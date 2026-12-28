@@ -1,6 +1,6 @@
 param(
     [Parameter(Mandatory=$true)]
-    [ValidateSet('Install','Enable','Disable','Remove','Status','Locate')]
+    [ValidateSet('Install','Enable','Disable','Remove','Status','Report','Locate')]
     [string]$Action,
     [string]$SandboxRoot
 )
@@ -17,7 +17,10 @@ if (!(Test-Path -LiteralPath $exe -PathType Leaf)) {
 }
 if (!(Test-Path -LiteralPath $exe -PathType Leaf)) { throw 'Extract the release ZIP or run build.ps1 first.' }
 if ($Action -eq 'Locate') { Write-Output ([IO.Path]::GetFullPath($exe)); return }
-$actions=@{Install='--install'; Enable='--enable'; Disable='--disable'; Remove='--uninstall'; Status='--status'}
+if ($Action -eq 'Report' -and [version](Get-Item -LiteralPath $exe).VersionInfo.FileVersion -lt [version]'1.3.0.0') {
+    throw 'Extract the complete diagnostics ZIP into an empty folder.'
+}
+$actions=@{Report='--dac-report'; Install='--install'; Enable='--enable'; Disable='--disable'; Remove='--uninstall'; Status='--status'}
 $proc=Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe) -ArgumentList $actions[$Action] -PassThru
 if ($Action -in 'Disable','Remove') { $proc.WaitForExit(); exit $proc.ExitCode }
 if ($proc.WaitForExit(800)) { exit $proc.ExitCode }

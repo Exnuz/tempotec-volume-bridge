@@ -10,15 +10,17 @@ using System.Drawing;
 using System.Runtime.InteropServices;
 using System.Reflection;
 
+[assembly: AssemblyInformationalVersion(Program.Version)]
 [assembly: AssemblyTitle("TempoTec Volume Bridge")]
 [assembly: AssemblyProduct("TempoTec Volume Bridge")]
 [assembly: AssemblyCompany("Exnuz")]
-[assembly: AssemblyVersion(Program.Version+".0")]
-[assembly: AssemblyFileVersion(Program.Version+".0")]
+[assembly: AssemblyVersion(Program.NumericVersion+".0")]
+[assembly: AssemblyFileVersion(Program.NumericVersion+".0")]
 
 internal static class Program
 {
-    public const string Version = "1.2.0";
+    public const string NumericVersion = "1.3.0";
+    public const string Version = NumericVersion+"-beta.1";
     public const string FileName = "TempoTecVolumeBridge.exe";
     public static readonly string Home=AppDomain.CurrentDomain.BaseDirectory.TrimEnd('\\');
     internal const string Prefix=@"Local\TempoTecVolumeBridge.";
@@ -147,6 +149,7 @@ internal static class Program
             using(Icon=System.Drawing.Icon.ExtractAssociatedIcon(Application.ExecutablePath))
             {
                 if(testing) { Simulation.Run(action=="--preview"); return 0; }
+                if(action=="--dac-report") { DacReport.Show(); return 0; }
                 Setup.DetectMode();
                 if(action=="--stop") { StopExisting(); return 0; }
                 if(action=="--uninstall")
@@ -170,7 +173,7 @@ internal static class Program
                     string target=Path.Combine(Setup.InstallDir,FileName);
                     Version v;
                     if(File.Exists(target) && System.Version.TryParse(FileVersionInfo.GetVersionInfo(target).FileVersion,out v) &&
-                        v>=new Version(Version+".0") && File.Exists(Path.Combine(Setup.InstallDir,"settings.ini")))
+                        v>=new Version(NumericVersion+".0") && File.Exists(Path.Combine(Setup.InstallDir,"settings.ini")))
                     {
                         Setup.ValidateManifest(Settings.Load(Setup.InstallDir),true);
                         Process.Start(new ProcessStartInfo(target,action) { UseShellExecute=false,WorkingDirectory=Setup.InstallDir }).Dispose();

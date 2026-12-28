@@ -224,6 +224,46 @@ internal sealed class EndpointVolume : IDisposable
         if (float.IsNaN(scalar) || scalar < 0 || scalar > 1)
             throw new InvalidOperationException(Program.T("Invalid Windows volume", "Некорректная громкость Windows"));
     }
+    static string Db(float db)
+    {
+        return float.IsNaN(db) || float.IsInfinity(db) ? "n/a" :
+            db.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    // Only Windows getters. The endpoint can disappear at any point in the snapshot.
+    internal string Inspect()
+    {
+        AssertPresent();
+        uint flags=Audio.FakeFlags, count=2, step=0, steps=101;
+        float min=-96, max=0, delta=0.5f, master=-32;
+        bool muted=Audio.FakeMuted;
+        bool fake=Program.Demo;
+        var lines=new StringBuilder();
+        lines.AppendLine(fake ? "Simulated endpoint" : "Windows Core Audio");
+        if(fake || volume.QueryHardwareSupport(out flags)>=0)
+            lines.AppendLine("Hardware flags: volume="+((flags&1)!=0)+", mute="+((flags&2)!=0));
+        else lines.AppendLine("Hardware flags: n/a");
+        bool range=fake || volume.GetVolumeRange(out min,out max,out delta)>=0;
+        lines.AppendLine("Range (dB): "+(range ? Db(min)+" to "+Db(max)+", increment "+Db(delta) : "n/a"));
+        bool position=fake || volume.GetVolumeStepInfo(out step,out steps)>=0;
+        lines.AppendLine("Step index (zero-based): "+(position && step<steps ? step+" of "+steps+" steps" : "n/a"));
+        lines.AppendLine("Mute: "+(fake || volume.GetMute(out muted)>=0 ? muted.ToString() : "n/a"));
+        lines.AppendLine("Master (dB): "+(fake || volume.GetMasterVolumeLevel(out master)>=0 ? Db(master) : "n/a"));
+        if(fake || volume.GetChannelCount(out count)>=0)
+        {
+            lines.AppendLine("Channels: "+count);
+            for(uint i=0;i<Math.Min(count,32u);i++)
+            {
+                float value=-32;
+                lines.AppendLine("Channel "+i+" (dB): "+(fake || volume.GetChannelVolumeLevel(i,out value)>=0 ? Db(value) : "n/a"));
+            }
+            if(count>32) lines.AppendLine("First 32 channels shown.");
+        }
+        else lines.AppendLine("Channels: n/a");
+        AssertPresent();
+        return lines.ToString();
+    }
+
     public void SetMute(bool value)
     {
         AssertPresent();

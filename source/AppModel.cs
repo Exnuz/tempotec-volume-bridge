@@ -39,7 +39,7 @@ internal sealed class AppModel : IDisposable
             {
                 Version v;
                 UpdateAvailable=!Version.TryParse(FileVersionInfo.GetVersionInfo(Exe).FileVersion,out v) ||
-                    v<new Version(Program.Version+".0");
+                    v<new Version(Program.NumericVersion+".0");
             }
             CheckApo();
         }
@@ -277,7 +277,8 @@ internal sealed class AppModel : IDisposable
             Options.Curve,Options.LimitEnabled ? Options.Limit+"%" : "off",Options.Fade,Options.MuteOnReconnect,
             key!=null,Options.Saved.Count,review.Installed ? (String.IsNullOrEmpty(review.Version) ? "detected" : review.Version) : "not found",
             review.Attached,review.Valid,review.Writable,review.SelectorName,review.SelectorAvailable,
-            review.EditorAvailable,review.Peace,review.PeaceIncluded,review.NeedsRepair);
+            review.EditorAvailable,review.Peace,review.PeaceIncluded,review.NeedsRepair) +
+            (Installed ? "\r\n"+DacReport.Snapshot(Selected(Options)) : "");
     }
     public void OpenFolder() { if(!Program.Demo) Process.Start("explorer.exe","\""+(Installed ? Setup.InstallDir : Program.Home)+"\""); }
     public void Updates() { if(!Program.Demo) Process.Start("https://github.com/Exnuz/tempotec-volume-bridge/releases/latest"); }
